@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The Givens Rotation</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;1,500;1,600&family=Schibsted+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one sheet with wide margins. Overview (diagram + tables) → Run it (two columns) → Benchmarks → Labs (notes left, commands right) → Production → References */
+:root{
+  --bg:#eceff3; --sheet:#ffffff; --fg:#18212b; --muted:#5f6c7a; --line:#dfe4ea;
+  --accent:#1d5c9e; --s0:#1d5c9e; --s1:#9a3a8a; --sh:#18808a; --sig:#b5651d;
+  --s0-bg:#eef4fb; --s1-bg:#f8eef6; --code-bg:#f2f5f8; --ok:#1e7a4c; --ok-bg:#e3f3ea; --bad:#b3261e; --bad-bg:#fbe9e7;
+  --display:"EB Garamond","Hoefler Text",Baskerville,Georgia,serif;
+  --sans:"Schibsted Grotesk",-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1319; --sheet:#161d26; --fg:#e3e8ee; --muted:#93a0b0; --line:#28323e;
+  --accent:#7aaeea; --s0:#7aaeea; --s1:#d88bcb; --sh:#5cc4cc; --sig:#e3a15e;
+  --s0-bg:#18263a; --s1-bg:#2a1b29; --code-bg:#10161d; --ok:#5ccf95; --ok-bg:#163326; --bad:#f2867c; --bad-bg:#3a1c1a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1319; --sheet:#161d26; --fg:#e3e8ee; --muted:#93a0b0; --line:#28323e;
+  --accent:#7aaeea; --s0:#7aaeea; --s1:#d88bcb; --sh:#5cc4cc; --sig:#e3a15e;
+  --s0-bg:#18263a; --s1-bg:#2a1b29; --code-bg:#10161d; --ok:#5ccf95; --ok-bg:#163326; --bad:#f2867c; --bad-bg:#3a1c1a; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:14px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px}
+.sheet{max-width:1080px;margin:0 auto;background:var(--sheet);border:1px solid var(--line);border-radius:4px;
+  padding:48px 60px 44px;display:flex;flex-direction:column;gap:34px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:18px}
+h1{font-family:var(--display);font-style:italic;font-weight:600;font-size:60px;line-height:1;margin:0;letter-spacing:-.01em}
+.meta{font-family:var(--mono);font-size:12px;color:var(--muted);text-align:right}
+.abstract{font-family:var(--display);font-size:18px;line-height:1.5;max-width:74ch;margin:-12px 0 0}
+.part{display:flex;flex-direction:column;gap:18px}
+.part>h2{font-family:var(--display);font-style:italic;font-weight:600;font-size:30px;margin:0;border-bottom:1px solid var(--line);padding-bottom:6px;text-wrap:balance}
+h3{font-family:var(--display);font-style:italic;font-weight:500;font-size:22px;margin:0;display:flex;gap:10px;align-items:baseline}
+h3 .n{font-family:var(--mono);font-style:normal;font-size:12px;font-weight:500;color:var(--accent);letter-spacing:.04em}
+p{margin:0;color:var(--muted)}
+p.lead{color:var(--fg);max-width:78ch}
+b{color:var(--fg);font-weight:600}
+code{font-family:var(--mono);font-size:.86em}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:28px 48px}
+.col,.step{display:flex;flex-direction:column;gap:10px;min-width:0}
+.col{gap:24px}
+.code{position:relative;background:var(--code-bg);border:1px solid var(--line);border-radius:4px;min-width:0}
+.code pre{margin:0;padding:10px 64px 10px 12px;overflow-x:auto;font-family:var(--mono);font-size:12px;line-height:1.65}
+.code pre.tall{max-height:360px}
+.code button{position:absolute;top:6px;right:6px;font:500 10.5px var(--sans);letter-spacing:.06em;text-transform:uppercase;
+  background:var(--sheet);color:var(--accent);border:1px solid var(--line);border-radius:3px;padding:2px 7px;cursor:pointer}
+.code button:focus-visible,summary:focus-visible{outline:2px solid var(--accent)}
+.c{color:var(--muted)}
+tr.expl td{background:color-mix(in srgb,var(--s1) 10%,transparent)}
+.charts .fig svg{min-width:300px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(440px,1fr));gap:22px 32px;margin:12px 0}.charts figure{margin:0;min-width:0}
+.code .k{color:var(--s0);font-weight:600}.code .y{color:var(--s1)}.code .s{color:var(--ok)}.code .d{color:var(--sig)}.code .z{color:var(--sh)}.code .p{color:var(--muted)}
+details summary{cursor:pointer;color:var(--accent);font-size:12.5px;font-weight:500}
+details[open] summary{margin-bottom:8px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);white-space:nowrap;vertical-align:top}
+th{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600}
+td.p{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--accent)}
+figure{margin:0;min-width:0;display:flex;flex-direction:column;gap:10px}
+.fig{overflow-x:auto}
+.fig svg{display:block;width:100%;min-width:720px;height:auto;color:var(--fg)}
+.fig svg.strip{min-width:480px}
+.fig svg.card{min-width:420px}
+figcaption{font-size:12.5px;color:var(--muted);max-width:90ch}
+.shard-note{background:var(--s0-bg);border-left:3px solid var(--s0);padding:14px 18px;display:flex;flex-direction:column;gap:6px;border-radius:0 4px 4px 0}
+.shard-note p{color:var(--fg)}
+.lab{display:grid;grid-template-columns:300px 1fr;gap:16px 36px;padding-top:20px;border-top:1px solid var(--line)}
+.lab:first-of-type{border-top:0;padding-top:0}
+.notes{display:flex;flex-direction:column;gap:10px;min-width:0}
+.cmds{display:flex;flex-direction:column;gap:10px;min-width:0}
+.where{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:11px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.where .tag{text-transform:none;letter-spacing:0;padding:1px 6px}
+.notice{font-size:13px;color:var(--fg);border-left:2px solid var(--ok);padding-left:10px}
+.warn{font-size:13px;color:var(--fg);border-left:2px solid var(--sig);padding-left:10px}
+ol.seq{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px;color:var(--fg);font-size:13px}
+ol.seq li::marker{font-family:var(--mono);color:var(--accent);font-size:11px}
+.span{grid-column:1/-1}
+.tree td{white-space:normal}
+.tree td:first-child{font-family:var(--mono);font-size:12px;white-space:nowrap;color:var(--fg)}
+.tree td .g{color:var(--muted)}
+.tag{font-family:var(--mono);font-size:11px;font-weight:500;padding:2px 6px;text-align:center;border-radius:3px;height:fit-content;border:1px solid currentColor}
+.t0{color:var(--s0)} .t1{color:var(--s1)} .tsh{color:var(--sh)} .tsig{color:var(--sig)} .tany{color:var(--muted)}
+.tradeoffs{display:flex;flex-direction:column;gap:12px}
+.tradeoffs h4{font-family:var(--display);font-style:italic;font-weight:600;font-size:19px;margin:0}
+.tradeoffs ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;color:var(--fg)}
+.tradeoffs li span{display:block;color:var(--muted);font-size:12.5px}
+.to-good,.to-bad{gap:10px!important;padding:14px 18px;border-radius:4px}
+.notes a{color:var(--accent)}
+.beyond td{white-space:normal;min-width:120px}
+.beyond td:first-child{font-weight:600;white-space:nowrap;min-width:0}
+.chip{font-family:var(--mono);font-size:10.5px;padding:1px 7px;border-radius:9px}
+.chip.yes{background:var(--ok-bg);color:var(--ok)} .chip.no{background:var(--code-bg);color:var(--muted);border:1px solid var(--line)}
+.logmodes{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.logmodes>div{background:var(--code-bg);border:1px solid var(--line);border-radius:4px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.logmodes h4{margin:0;font-family:var(--mono);font-size:12px;color:var(--accent);font-weight:500;letter-spacing:.04em}
+.logmodes pre{margin:0;font-family:var(--mono);font-size:11.5px;line-height:1.5;color:var(--fg);overflow-x:auto}
+.logmodes p{font-size:12px}
+.step .lead a,.notes a{color:var(--accent)}
+@media (max-width:860px){.logmodes{grid-template-columns:1fr}}
+.toc{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:20px 28px;border:1px solid var(--line);border-radius:4px;padding:18px 22px;background:var(--code-bg)}
+.toc h4{margin:0 0 6px;font-family:var(--display);font-style:italic;font-weight:600;font-size:18px}
+.toc h4 a{color:var(--fg);text-decoration:none}
+.toc ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+.toc li a{color:var(--muted);text-decoration:none;font-size:12.5px;display:flex;gap:8px;line-height:1.4}
+.toc li a:hover,.toc li a:focus-visible{color:var(--accent);text-decoration:underline}
+.toc .tn{font-family:var(--mono);font-size:11px;color:var(--accent);min-width:22px;flex:none;padding-top:1px}
+[id]{scroll-margin-top:16px}
+@media (max-width:860px){.toc{grid-template-columns:1fr 1fr}}
+@media (max-width:520px){.toc{grid-template-columns:1fr}}
+:root{--s0-strong:#1d5c9e;--sig-strong:#9c5414;--sh-strong:#146d76;--ok-strong:#1e7a4c;--bad-strong:#b3261e;--on-strong:#ffffff}
+.shard-note{--bar:var(--s0-strong);border-left:3px solid var(--bar)!important;overflow:hidden}
+.note-title{margin:-14px -18px 6px;padding:8px 18px;background:var(--bar);color:var(--on-strong);font-family:var(--display);font-style:italic;font-weight:600;font-size:19px;line-height:1.2;letter-spacing:.005em}
+.note-title code{color:var(--on-strong)}
+h1,.part>h2,h3,h4,.toc h4,.note-title,.tradeoffs h4,.logmodes h4{font-variant-caps:small-caps;font-feature-settings:"smcp" 1,"c2sc" 0;font-style:normal!important;letter-spacing:.035em}
+h1{letter-spacing:.02em}
+svg text[font-style="italic"]{font-variant-caps:small-caps;font-style:normal;letter-spacing:.03em}
+h3 .n,.logmodes h4{font-variant-caps:normal;font-feature-settings:normal;letter-spacing:.04em}
+:root{--sage:#5f7a5c;--rose:#a35d6a;--lav:#6d6597;--apricot:#a3653a;--euc:#4d7775;--mauve:#7e5a7e;--sage-t:#eef2ec;--rose-t:#f7ecee;--lav-t:#efedf6;--apricot-t:#f8efe6;--euc-t:#eaf2f1;--mauve-t:#f4ecf3;}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--sage-t:#1d251c;--rose-t:#2b1d21;--lav-t:#221f2e;--apricot-t:#2c2219;--euc-t:#1a2625;--mauve-t:#271d27;}}
+:root[data-theme="dark"]{--sage-t:#1d251c;--rose-t:#2b1d21;--lav-t:#221f2e;--apricot-t:#2c2219;--euc-t:#1a2625;--mauve-t:#271d27;}
+#chained-note{--bar:var(--lav);background:var(--lav-t)!important}
+#signed-bps{--bar:var(--apricot);background:var(--apricot-t)!important}
+#internalise{--bar:var(--euc);background:var(--euc-t)!important}
+#bookstate{--bar:var(--mauve);background:var(--mauve-t)!important}
+#inband{--bar:var(--rose);background:var(--rose-t)!important}
+.to-good{background:var(--sage-t)!important;border-left:3px solid var(--sage)!important} .to-good h4{color:var(--sage)}
+.to-bad{background:var(--rose-t)!important;border-left:3px solid var(--rose)!important} .to-bad h4{color:var(--rose)}
+.to-good,.to-bad{display:flex;flex-direction:column}
+.to-good h4,.to-bad h4{margin:0 0 2px;font-family:var(--display);font-size:17px}
+.titleblock{display:flex;flex-direction:column;gap:6px}
+.kicker{font-family:var(--mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.trilogy{font-size:13.5px;color:var(--muted);max-width:640px}
+.trilogy b{color:var(--fg)}
+.trilogy a,.mnote a,footer a{color:var(--accent)}
+.byline{font-family:var(--mono);font-size:13px;color:var(--muted);letter-spacing:.02em;user-select:all}
+.sheet{hyphens:auto;-webkit-hyphens:auto}
+.abstract,p,li,figcaption{text-align:justify;text-justify:inter-word}
+.toc li,td p,.byline,.meta{text-align:left}
+h1 .subtitle{display:block;font-size:.34em;margin-top:10px;color:var(--muted);letter-spacing:.04em;font-style:italic}
+footer{border-top:1px solid var(--line);padding-top:14px;font-size:12.5px;color:var(--muted)}
+footer .ok{color:var(--ok);font-weight:600}
+@media (max-width:860px){.cols,.lab{grid-template-columns:1fr}.sheet{padding:28px 20px}.meta{text-align:left}h1{font-size:42px}}
+.rules{display:grid;grid-template-columns:1fr 1fr;gap:16px 32px}
+.rule{display:flex;gap:14px;align-items:flex-start}
+.rule h4{margin:0 0 4px;font-family:var(--display);font-size:19px;font-weight:600}
+.rule p{margin:0}
+.rn{font-family:var(--display);font-size:30px;line-height:.95;color:var(--accent);min-width:34px;font-weight:600;font-variant-numeric:tabular-nums}
+.refs{display:flex;flex-direction:column;gap:14px}
+.refitem{display:grid;grid-template-columns:150px 1fr;gap:6px 18px;align-items:baseline}
+.refitem .rtag{font-family:var(--mono);font-size:11px;color:var(--accent);text-transform:uppercase;letter-spacing:.05em}
+.refitem a{color:var(--fg);border-bottom:1px solid var(--line);text-decoration:none;word-break:break-word}
+.refitem a:hover{border-bottom-color:var(--accent)}
+.refitem p{font-size:12.5px;margin-top:3px}
+@media (max-width:620px){.refitem{grid-template-columns:1fr}}
+.meta a{color:var(--accent);text-decoration:none;border-bottom:1px solid currentColor}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);font-family:var(--mono)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:16px;height:0;border-top-width:2px;border-top-style:solid;display:inline-block}
+.wide td{white-space:normal;vertical-align:top}
+.wide td:first-child{font-weight:600;white-space:nowrap}
+.wide code{font-size:11.5px;white-space:nowrap}
+.gloss{font-size:12px} .gloss th,.gloss td{padding:5px 7px}
+.gloss td:first-child{white-space:normal}
+.gloss td:nth-child(1){min-width:96px;width:11%} .gloss td:nth-child(2){min-width:170px;width:24%}
+.gloss td:nth-child(3){min-width:130px;width:18%} .gloss td:nth-child(4){min-width:150px;width:21%}
+.gloss td:nth-child(5){min-width:170px;width:26%}
+.gloss code{font-size:11px}
+.cheat{font-size:12px} .cheat th,.cheat td{padding:5px 7px}
+.cheat td:nth-child(1){min-width:104px;width:14%} .cheat td:nth-child(2){min-width:180px;width:27%}
+.cheat td:nth-child(3){min-width:140px;width:21%} .cheat td:nth-child(4){min-width:112px;width:16%}
+.cheat td:nth-child(5){min-width:140px;width:22%}
+.cheat td:nth-child(2){font-family:var(--mono);font-size:11.5px;color:var(--accent)}
+#nbbo{--bar:var(--rose);background:var(--rose-t)!important}
+.mistakes{display:grid;grid-template-columns:1fr 1fr;gap:16px 32px}
+.mistake{display:flex;gap:12px;align-items:flex-start}
+.mistake h4{margin:0 0 3px;font-family:var(--display);font-size:16.5px;font-weight:600;color:var(--rose)}
+.mistake p{margin:0;font-size:12.5px}
+.mistake .mn{font-family:var(--mono);font-size:12px;color:var(--rose);min-width:20px;flex:none;padding-top:3px;
+  font-variant-numeric:tabular-nums}
+@media (max-width:860px){.mistakes,.rules{grid-template-columns:1fr}}
+.companion{font-size:12.5px;color:var(--muted);border-left:2px solid var(--lav);padding-left:10px;max-width:640px}
+.companion a{color:var(--accent)}
+code,pre,th,h1,h2,h3,h4,.byline,.meta,.toc{hyphens:none;-webkit-hyphens:none}
+.themebtn,.expandbtn{font:inherit;font-size:11.5px;color:var(--muted);background:none;border:1px solid var(--line);border-radius:4px;padding:2px 8px;cursor:pointer}
+.themebtn:hover,.expandbtn:hover{color:var(--fg);border-color:var(--muted)}
+.themebtn:focus-visible,.expandbtn:focus-visible,.totop:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.expandbtn{margin:0 0 10px}
+.totop{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:5;font-size:11.5px;
+  color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:5px 11px;text-decoration:none;opacity:.9}
+.totop:hover{color:var(--fg)}
+@media print{.totop,.themebtn,.expandbtn,.copy{display:none!important}body{background:#fff}.sheet{border:0;box-shadow:none;max-width:none;margin:0;padding:0}
+  details.srcfile>.body{display:block}section{break-inside:auto}figure,.lab,.shard-note{break-inside:avoid}}
+/* source file panes */
+.srcfiles{display:flex;flex-direction:column;gap:10px}
+.srcfile{border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--sheet)}
+.srcfile>summary{list-style:none;cursor:pointer;padding:11px 14px;display:flex;gap:12px;align-items:baseline;color:var(--fg);font-size:13px}
+.srcfile>summary::-webkit-details-marker{display:none}
+.srcfile>summary::before{content:"▸";color:var(--muted);font-size:10px;flex:none;transform:translateY(-1px)}
+.srcfile[open]>summary::before{content:"▾"}
+.srcfile[open]>summary{border-bottom:1px solid var(--line)}
+.srcfile summary .fn{font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:600;flex:none}
+.srcfile summary .role{color:var(--muted);min-width:0}
+.srcfile summary .lc{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--muted);flex:none}
+.srcfile .body{padding:12px 14px;display:flex;flex-direction:column;gap:10px;background:var(--code-bg)}
+.srcfile .desc{font-size:12.5px;color:var(--muted)}
+.srcfile .code{background:var(--sheet)}
+.srcfile .code pre{max-height:460px;overflow:auto}
+/* formulas (MathJax SVG) */
+.eq{color:var(--fg);overflow-x:auto;min-width:0}
+mjx-container{color:var(--fg)}
+mjx-container svg{max-width:100%}
+.formulas{display:flex;flex-direction:column;gap:12px;margin-top:4px}
+.fxrow{display:grid;grid-template-columns:1.1fr 1fr;gap:4px 26px;align-items:center;border-top:1px solid var(--line);padding-top:12px}
+.fxrow:first-child{border-top:0;padding-top:0}
+.fxrow .lbl{grid-column:1/-1;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.fxrow .eq{min-width:0}
+.fxrow .code{min-width:0}
+@media (max-width:720px){.fxrow{grid-template-columns:1fr}}
+/* tufte-style margin notes */
+.annot>p,.annot>.lead,.annot>h3{max-width:640px}
+.mnote{float:right;clear:right;width:244px;margin:2px -300px 15px 0;font-family:var(--sans);font-size:11px;line-height:1.5;color:var(--muted);border-left:2px solid var(--line);padding-left:12px;text-align:left}
+.mnote b{color:var(--fg)}
+.annot figure{clear:both}
+@media (max-width:1180px){.annot>p,.annot>.lead,.annot>h3{max-width:none}
+  .mnote{float:right;clear:right;width:min(46%,260px);margin:4px 0 10px 20px;padding:9px 13px;border-left:3px solid var(--accent);background:var(--code-bg);border-radius:0 4px 4px 0;font-size:12px}}
+@media (max-width:560px){.annot .mnote{float:none;width:auto;margin:11px 0}}
+</style>
+
+<style>
+/* port-opt-stack: note colours for this document's callouts */
+#one-shape{--bar:var(--lav);background:var(--lav-t)!important}
+#units{--bar:var(--apricot);background:var(--apricot-t)!important}
+#handles{--bar:var(--euc);background:var(--euc-t)!important}
+#pr-stall{--bar:var(--rose);background:var(--rose-t)!important}
+#pr-backends{--bar:var(--mauve);background:var(--mauve-t)!important}
+.code pre[data-lang] .c{color:var(--muted)}
+/* Weights in Motion: sub-headings 1.1 … 1.7, and equations with labelled terms */
+.part h5.bar{font-family:var(--sans);font-size:15.5px;font-weight:600;margin:22px 0 6px;color:var(--fg);clear:none}.part h5.bar .n{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--accent);margin-right:9px;font-weight:500}
+.part h4.sub{font-family:var(--display);font-variant-caps:small-caps;letter-spacing:.03em;font-weight:600;font-size:19px;margin:22px 0 6px;color:var(--fg)}
+.part h4.sub .n{font-family:"JetBrains Mono",monospace;font-variant-caps:normal;font-size:13px;color:var(--accent);margin-right:10px;letter-spacing:0}
+.eqfig{position:relative;margin:14px 0 22px;color:var(--fg)}
+.eqlabels{display:flex;flex-wrap:nowrap;justify-content:flex-start;gap:0;font-family:"Schibsted Grotesk",sans-serif;font-size:15px;color:var(--fg)}
+.eql{white-space:nowrap;position:relative}
+.eql i{display:inline-block;width:15px;height:15px;border-radius:50%;background:var(--c);opacity:.55;border:1.2px solid var(--fg);margin-left:7px;vertical-align:-2px}
+.eqmath{font-size:1.75em;padding:30px 0;overflow-x:auto;overflow-y:hidden}
+.eqmath svg rect[fill]{fill-opacity:.24}
+.eqarrows{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+</style>
+<style>
+/* mcmc-q: pseudo-code beside q */
+.pc{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--sheet)}
+.pchead,.pcrow{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(0,1fr)}
+.pchead{background:var(--code-bg);border-bottom:1px solid var(--line)}
+.pchead>div{padding:8px 14px;font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.pchead code{text-transform:none}
+.pcrow{border-bottom:1px solid var(--line)}
+.pcrow:last-child{border-bottom:0}
+.pcrow .ln{font-family:var(--mono);font-size:11px;color:var(--accent);padding:11px 0 0 12px}
+.pcrow .ps{padding:9px 14px;font-family:var(--display);font-size:16.5px;line-height:1.45;color:var(--fg);border-right:1px solid var(--line);text-align:left;hyphens:none}
+.pcrow .ps .kw{font-family:var(--mono);font-size:13px;color:var(--s1);font-weight:500}
+.pcrow .ps.ind1{padding-left:34px}.pcrow .ps.ind2{padding-left:52px}
+.pcrow .code{border:0;border-radius:0;background:var(--code-bg);align-self:stretch}
+.pcrow .code pre{padding:10px 14px;font-size:12px}
+.pcrow .why{grid-column:2/-1;padding:0 14px 11px;font-size:12px;color:var(--muted);text-align:left;border-top:1px dashed var(--line);padding-top:7px}
+@media (max-width:760px){.pchead,.pcrow{grid-template-columns:28px 1fr}.pcrow .code,.pchead>div:last-child{grid-column:2}.pcrow .ps{border-right:0}}
+#logspace{--bar:var(--apricot);background:var(--apricot-t)!important}
+</style>
+<style>
+/* Chapter Three */
+.measured .fig svg{min-width:720px}
+table.num td{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:12px}
+/* the subtitle box */
+.subbox{display:block;width:fit-content;margin-top:14px;padding:10px 18px 12px;border:1.5px solid var(--accent);border-radius:4px;background:var(--s0-bg)}
+.subbox .subtitle{color:var(--accent)}
+.subbox .subtitle:first-child{margin-top:0}
+/* the notice at the top */
+.aibox{align-self:flex-start;background:#7a1f2b;color:#fff;font-family:var(--sans);font-size:13px;font-weight:600;letter-spacing:.03em;padding:7px 14px;border-radius:4px;margin-bottom:-14px}
+table.num td:first-child{font-family:var(--sans);font-size:12.5px}
+</style>
+
+<style>@media(min-width:1000px){.toc{grid-template-columns:repeat(6,1fr)!important}}.sheet a{color:var(--accent)}</style></head><body>
+<div class="sheet">
+<div class="aibox" role="note">This Article is AI Generated</div>
+<div class="aibox" role="note" style="background:#1d5c9e">Inspired by Professor Chang from McGill</div>
+<header>
+  <div class="titleblock"><div class="kicker">A Companion to the q/KDB+ Papers — Linear Algebra</div><h1>The Givens Rotation<span class="subbox"><span class="subtitle">Turn One Plane, Leave the Rest Alone</span><span class="subtitle" style="font-size:.36em;margin-top:4px">QR, Streaming Regression and Eigenvalues in <span style="font-variant-caps:normal;font-feature-settings:normal">q/KDB+</span></span></span></h1><div class="byline">rohanshiloh@outlook.com</div></div>
+  <div class="meta">kdb+ 4.x · KDB-X<br>~/Code/givens-rotation<br>QR · streaming fits · eigenvalues<br><button class="themebtn" id="themebtn" type="button" aria-label="Switch colour theme">Theme: auto</button></div>
+</header>
+
+<p class="abstract">A Givens rotation turns two rows of a matrix through an angle chosen so that one number becomes zero. Nothing else in the matrix moves. That makes it the right tool when data arrives a row at a time: a regression on a million fills can be carried as a 4 × 4 triangle, and each new fill is folded in with four rotations. The triangle gives the same coefficients as a fit on every row, triangles from different shards or dates combine into one, and a decay factor makes it forget. This paper builds the rotation from Pythagoras, writes it in one line of q, and uses it for QR, for a streaming slippage model and for the eigenvalues of a covariance matrix.</p>
+
+<nav class="toc" id="contents" aria-label="Contents">
+  <div><h4><a href="#soul">The Soul of It</a></h4><ol><li><a href="#soul-def"><span class="tn">≡</span>The Definition</a></li><li><a href="#soul-worked"><span class="tn">=</span>Worked in Full</a></li><li><a href="#soul-four"><span class="tn">·</span>Four Consequences</a></li></ol></div>
+  <div><h4><a href="#slowly">Explained Slowly</a></h4><ol><li><a href="#s-turn"><span class="tn">1</span>Turn the Page</a></li><li><a href="#s-rows"><span class="tn">2</span>Two Rows, One Zero</a></li><li><a href="#s-stairs"><span class="tn">3</span>Down to a Triangle</a></li><li><a href="#s-stream"><span class="tn">4</span>One More Row</a></li><li><a href="#s-why"><span class="tn">5</span>Why the Triangle Is Enough</a></li></ol></div>
+  <div><h4><a href="#algorithm">The Algorithm</a></h4><ol><li><a href="#pseudo"><span class="tn">⇆</span>Pseudo-code ↔ q</a></li><li><a href="#eig"><span class="tn">λ</span>Eigenvalues by Rotation</a></li><li><a href="#choose"><span class="tn">?</span>When to Use It</a></li></ol></div>
+  <div><h4><a href="#run">Run It</a></h4><ol><li><a href="#step-01"><span class="tn">01</span>Load and Test</a></li><li><a href="#step-02"><span class="tn">02</span>On a Tickerplant</a></li><li><a href="#source"><span class="tn">·</span>The Source</a></li></ol></div>
+  <div><h4><a href="#labs">Labs</a></h4><ol><li><a href="#lab-a1"><span class="tn">A1</span>Three, Four, Five</a></li><li><a href="#lab-a2"><span class="tn">A2</span>QR in Whole Numbers</a></li><li><a href="#lab-a3"><span class="tn">A3</span>A Rotation in One Number</a></li><li><a href="#lab-b1"><span class="tn">B1</span>Slippage on a Stream</a></li><li><a href="#lab-b2"><span class="tn">B2</span>Learning to Forget</a></li><li><a href="#lab-b3"><span class="tn">B3</span>Shards and Windows</a></li><li><a href="#lab-b4"><span class="tn">B4</span>The Bad Tick</a></li><li><a href="#lab-b5"><span class="tn">B5</span>Squaring Loses Digits</a></li><li><a href="#lab-c1"><span class="tn">C1</span>Jacobi's Rotation</a></li><li><a href="#lab-c2"><span class="tn">C2</span>The Fills, in Components</a></li><li><a href="#lab-c3"><span class="tn">C3</span>Twenty Names, Three Factors</a></li></ol></div>
+  <div><h4><a href="#mistakes">To Keep</a></h4><ol><li><a href="#mistakes"><span class="tn">!</span>Six Mistakes</a></li><li><a href="#refs"><span class="tn">·</span>References</a></li></ol></div>
+</nav>
+
+<section class="part annot" id="soul">
+  <h2>The Soul of It</h2>
+  <p class="lead" style="font-family:var(--display);font-size:21px;line-height:1.45">Turn one plane. Leave the rest of space alone.</p>
+  <h3 id="soul-def">The Definition</h3>
+  <p><b>1. Start with a turn in two dimensions.</b> Two numbers, c and s, are the cosine and sine of the angle.</p>
+  <div class="eq">\[ \begin{pmatrix} c & s\\ -s & c\end{pmatrix},\qquad c^2+s^2=1 \]</div>
+  <p><span class="mnote"><b>Sign conventions.</b> Some books put the minus sign above the diagonal. It is the same rotation turned the other way: s becomes −s.</span><b>2. Place it inside an identity matrix.</b> The four entries go where rows i and j cross columns i and j. All the rest is 1 on the diagonal and 0 off it, so every other coordinate stays put. Here are five dimensions, with i = 2 and j = 4:</p>
+  <div class="eq">\[ G=\begin{pmatrix} 1 & 0 & 0 & 0 & 0\\ 0 & c & 0 & s & 0\\ 0 & 0 & 1 & 0 & 0\\ 0 & -s & 0 & c & 0\\ 0 & 0 & 0 & 0 & 1\end{pmatrix} \]</div>
+  <p><b>3. Choose the angle that makes a zero.</b> Given a and b, not both zero, let</p>
+  <div class="eq">\[ r=\sqrt{a^2+b^2},\qquad c=\frac{a}{r},\qquad s=\frac{b}{r} \]</div>
+  <p><b>4. Multiply it out.</b> The first entry becomes the length, and the second cancels.</p>
+  <div class="eq">\[ \begin{aligned} ca+sb &= \frac{a^2+b^2}{r} = r\\[6pt] -sa+cb &= \frac{-ba+ab}{r} = 0 \end{aligned} \qquad\Longrightarrow\qquad \begin{pmatrix} c & s\\ -s & c\end{pmatrix}\begin{pmatrix} a\\ b\end{pmatrix}=\begin{pmatrix} r\\ 0\end{pmatrix} \]</div>
+  <h3 id="soul-worked">Worked in Full</h3>
+  <p>Three rows, two rotations, one triangle. <b>First rotation:</b> a = 3 and b = 4, so r = 5, c = 3/5, s = 4/5. It turns rows 1 and 2.</p>
+  <div class="eq">\[ \underbrace{\begin{pmatrix} \tfrac35 & \tfrac45 & 0\\ -\tfrac45 & \tfrac35 & 0\\ 0 & 0 & 1\end{pmatrix}}_{G_1} \underbrace{\begin{pmatrix} 3 & 5 & 4\\ 4 & 15 & 2\\ 0 & 12 & 3\end{pmatrix}}_{A} = \begin{pmatrix} 5 & 15 & 4\\ 0 & 5 & -2\\ 0 & 12 & 3\end{pmatrix} \]</div>
+  <p><b>Second rotation:</b> a = 5 and b = 12, so r = 13, c = 5/13, s = 12/13. It turns rows 2 and 3.</p>
+  <div class="eq">\[ \underbrace{\begin{pmatrix} 1 & 0 & 0\\ 0 & \tfrac{5}{13} & \tfrac{12}{13}\\ 0 & -\tfrac{12}{13} & \tfrac{5}{13}\end{pmatrix}}_{G_2} \begin{pmatrix} 5 & 15 & 4\\ 0 & 5 & -2\\ 0 & 12 & 3\end{pmatrix} = \underbrace{\begin{pmatrix} 5 & 15 & 4\\ 0 & 13 & 2\\ 0 & 0 & 3\end{pmatrix}}_{R} \]</div>
+  <p><b>Undo both turns</b> to get back to A. The undoing is Q.</p>
+  <div class="eq">\[ A = QR,\qquad Q = G_1^\top G_2^\top = \frac{1}{65}\begin{pmatrix} 39 & -20 & 48\\ 52 & 15 & -36\\ 0 & 60 & 25\end{pmatrix} \]</div>
+  <h3 id="soul-four">Four Consequences</h3>
+  <div class="rules">
+    <div class="rule"><span class="rn">1</span><div><h4>It loses nothing</h4><p>G is orthogonal, so its transpose undoes it exactly. Lengths and angles survive, which is why a regression can be done on the rotated rows.</p></div></div>
+    <div class="rule"><span class="rn">2</span><div><h4>It never flips</h4><p>Its determinant is c² + s² = 1: a pure turn. A Householder reflection, the other road to QR, has determinant −1. It is a mirror.</p></div></div>
+    <div class="rule"><span class="rn">3</span><div><h4>It is selective</h4><p>One rotation makes one zero where you choose. If only a few entries need to go, as when one new tick lands under a triangle, only those are paid for.</p></div></div>
+    <div class="rule"><span class="rn">4</span><div><h4>It is a single number</h4><p>Since c² + s² = 1, one number holds the whole rotation, and it fits in the entry just zeroed. Lab A3.</p></div></div>
+  </div>
+</section>
+
+<section class="part annot" id="slowly">
+  <h2>The Rotation, Explained Slowly</h2>
+
+  <h3 id="s-turn"><span class="n">1</span>Turn the Page</h3>
+  <p class="lead"><span class="mnote"><b>The name.</b> Wallace Givens published the method in 1958. Jacobi had used the same rotation in 1846, for eigenvalues: lab C1.</span>Draw an arrow on paper from (0, 0) to (3, 4). It is 5 long. Now turn the paper until the arrow lies flat along the horizontal axis. The arrow has not changed, but its coordinates are now (5, 0). <b>One of the two numbers has become zero, and the length is the same.</b></p>
+  <p>No angle is ever computed. The turn needs only its cosine and sine, and both come straight from the triangle: c = a/r and s = b/r.</p>
+  <p>For (3, 4): r = 5, c = 0.6, s = 0.8. Check the second line: −0.8 × 3 + 0.6 × 4 = 0.</p>
+  <figure><div class="fig"><svg viewBox="0 0 880 300" role="img" aria-label="The arrow (3,4) rotated onto the horizontal axis becomes (5,0)"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker></defs><line x1="60" y1="250" x2="338.79999999999995" y2="250" stroke="var(--muted)" stroke-width="1.2" /><line x1="70" y1="260" x2="70" y2="29.200000000000017" stroke="var(--muted)" stroke-width="1.2" /><line x1="510" y1="250" x2="788.8" y2="250" stroke="var(--muted)" stroke-width="1.2" /><line x1="520" y1="260" x2="520" y2="29.200000000000017" stroke="var(--muted)" stroke-width="1.2" /><line x1="214" y1="250" x2="214" y2="58" stroke="var(--s1)" stroke-width="1.5" stroke-dasharray="5 4"/><line x1="70" y1="250" x2="214" y2="58" stroke="var(--accent)" stroke-width="3" marker-end="url(#ar)"/><text x="142.0" y="272" font-family="Schibsted Grotesk,sans-serif" font-size="14" font-weight="400" text-anchor="middle" fill="var(--fg)">a = 3</text><text x="226" y="159" font-family="Schibsted Grotesk,sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="var(--s1)">b = 4</text><text x="118.0" y="142" font-family="Schibsted Grotesk,sans-serif" font-size="14" font-weight="400" text-anchor="end" fill="var(--accent)">r = 5</text><text x="214" y="44" font-family="Schibsted Grotesk,sans-serif" font-size="14" font-weight="600" text-anchor="middle" fill="var(--fg)">(3, 4)</text><line x1="520" y1="250" x2="760" y2="250" stroke="var(--accent)" stroke-width="3" marker-end="url(#ar)"/><text x="640.0" y="272" font-family="Schibsted Grotesk,sans-serif" font-size="14" font-weight="400" text-anchor="middle" fill="var(--accent)">r = 5</text><text x="760" y="234" font-family="Schibsted Grotesk,sans-serif" font-size="14" font-weight="600" text-anchor="middle" fill="var(--fg)">(5, 0)</text><path d="M664 58 A240 240 0 0 1 755.2 202" fill="none" stroke="var(--s1)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="654" y="62" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">was here</text><text x="426.4" y="140" font-family="Schibsted Grotesk,sans-serif" font-size="14" font-weight="400" text-anchor="middle" fill="var(--fg)">c = 0.6</text><text x="426.4" y="162" font-family="Schibsted Grotesk,sans-serif" font-size="14" font-weight="400" text-anchor="middle" fill="var(--fg)">s = 0.8</text></svg></div><figcaption><b>Fig. 1 — The same arrow, before and after.</b> The rotation that flattens (3, 4) has c = 3/5 and s = 4/5.</figcaption></figure>
+
+  <h3 id="s-rows"><span class="n">2</span>Two Rows, One Zero</h3>
+  <p>In a matrix, a and b sit at the head of two rows. Apply the same c and s to the whole of both rows. The new first row is c times the first plus s times the second; the new second row is c times the second minus s times the first. The b has become zero, and <b>no other row has been touched</b>.</p>
+  <p><span class="mnote"><b>Why q likes it.</b> A q matrix is a list of rows, and each row is one contiguous vector. A rotation works on whole rows, so the loop over columns is inside q's own <code>*</code> and <code>+</code>.</span>In q the entire operation is one amend:</p>
+  <div class="code"><pre>rot:{[A;i;j;c;s] @[A;i,j;:;((c*A i)+s*A j;(c*A j)-s*A i)]}</pre></div>
+
+  <h3 id="s-stairs"><span class="n">3</span>Down to a Triangle</h3>
+  <p>Repeat for every entry below the diagonal, column by column. A zero made earlier survives, because later rotations only mix rows that are already zero in that column. What remains is an upper triangle, R. Collect the rotations themselves and you have Q, so that A = QR. Lab A2 does one with only whole numbers in it.</p>
+
+  <h3 id="s-stream"><span class="n">4</span>One More Row</h3>
+  <p>Here is where the method earns its place. Suppose R is the triangle of a thousand rows and row 1,001 arrives. Put it underneath and rotate it away: its first entry into R's first row, its second into the second, and so on. After as many rotations as there are columns, the new row is all zeros and R is the triangle of 1,001 rows. <b>The thousand rows were not needed.</b></p>
+  <figure><div class="fig"><svg viewBox="0 0 980 235" role="img" aria-label="Four rotations fold a new row into a four by four triangle"><text x="72" y="22" font-family="Schibsted Grotesk,sans-serif" font-size="14" font-weight="400" text-anchor="middle" fill="var(--muted)">new row arrives</text><rect x="20" y="38" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="32.0" y="55.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="46" y="38" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="58.0" y="55.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="72" y="38" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="84.0" y="55.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="98" y="38" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="110.0" y="55.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="20" y="64" width="24" height="24" fill="none" stroke="var(--line)"/><text x="32.0" y="81.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="46" y="64" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="58.0" y="81.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="72" y="64" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="84.0" y="81.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="98" y="64" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="110.0" y="81.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="20" y="90" width="24" height="24" fill="none" stroke="var(--line)"/><text x="32.0" y="107.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="46" y="90" width="24" height="24" fill="none" stroke="var(--line)"/><text x="58.0" y="107.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="72" y="90" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="84.0" y="107.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="98" y="90" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="110.0" y="107.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="20" y="116" width="24" height="24" fill="none" stroke="var(--line)"/><text x="32.0" y="133.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="46" y="116" width="24" height="24" fill="none" stroke="var(--line)"/><text x="58.0" y="133.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="72" y="116" width="24" height="24" fill="none" stroke="var(--line)"/><text x="84.0" y="133.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="98" y="116" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="110.0" y="133.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="20" y="156" width="24" height="24" fill="var(--s1-bg)" stroke="var(--line)"/><text x="32.0" y="173.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="46" y="156" width="24" height="24" fill="var(--s1-bg)" stroke="var(--line)"/><text x="58.0" y="173.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="72" y="156" width="24" height="24" fill="var(--s1-bg)" stroke="var(--line)"/><text x="84.0" y="173.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="98" y="156" width="24" height="24" fill="var(--s1-bg)" stroke="var(--line)"/><text x="110.0" y="173.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><text x="168" y="110" font-family="Schibsted Grotesk,sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="var(--muted)">→</text><text x="268" y="22" font-family="Schibsted Grotesk,sans-serif" font-size="14" font-weight="400" text-anchor="middle" fill="var(--muted)">rotation 1</text><rect x="216" y="38" width="24" height="24" fill="color-mix(in srgb,var(--accent) 45%,var(--sheet))" stroke="var(--line)"/><text x="228.0" y="55.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="242" y="38" width="24" height="24" fill="color-mix(in srgb,var(--accent) 45%,var(--sheet))" stroke="var(--line)"/><text x="254.0" y="55.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="268" y="38" width="24" height="24" fill="color-mix(in srgb,var(--accent) 45%,var(--sheet))" stroke="var(--line)"/><text x="280.0" y="55.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="294" y="38" width="24" height="24" fill="color-mix(in srgb,var(--accent) 45%,var(--sheet))" stroke="var(--line)"/><text x="306.0" y="55.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="216" y="64" width="24" height="24" fill="none" stroke="var(--line)"/><text x="228.0" y="81.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="242" y="64" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="254.0" y="81.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="268" y="64" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="280.0" y="81.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="294" y="64" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="306.0" y="81.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="216" y="90" width="24" height="24" fill="none" stroke="var(--line)"/><text x="228.0" y="107.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="242" y="90" width="24" height="24" fill="none" stroke="var(--line)"/><text x="254.0" y="107.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="268" y="90" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="280.0" y="107.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="294" y="90" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="306.0" y="107.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="216" y="116" width="24" height="24" fill="none" stroke="var(--line)"/><text x="228.0" y="133.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="242" y="116" width="24" height="24" fill="none" stroke="var(--line)"/><text x="254.0" y="133.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="268" y="116" width="24" height="24" fill="none" stroke="var(--line)"/><text x="280.0" y="133.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="294" y="116" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="306.0" y="133.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="216" y="156" width="24" height="24" fill="none" stroke="var(--line)"/><text x="228.0" y="173.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="242" y="156" width="24" height="24" fill="var(--s1-bg)" stroke="var(--line)"/><text x="254.0" y="173.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="268" y="156" width="24" height="24" fill="var(--s1-bg)" stroke="var(--line)"/><text x="280.0" y="173.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="294" y="156" width="24" height="24" fill="var(--s1-bg)" stroke="var(--line)"/><text x="306.0" y="173.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="216" y="38" width="24" height="24" fill="none" stroke="var(--s1)" stroke-width="2.2"/><text x="364" y="110" font-family="Schibsted Grotesk,sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="var(--muted)">→</text><text x="464" y="22" font-family="Schibsted Grotesk,sans-serif" font-size="14" font-weight="400" text-anchor="middle" fill="var(--muted)">rotation 2</text><rect x="412" y="38" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="424.0" y="55.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="438" y="38" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="450.0" y="55.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="464" y="38" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="476.0" y="55.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="490" y="38" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="502.0" y="55.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="412" y="64" width="24" height="24" fill="none" stroke="var(--line)"/><text x="424.0" y="81.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="438" y="64" width="24" height="24" fill="color-mix(in srgb,var(--accent) 45%,var(--sheet))" stroke="var(--line)"/><text x="450.0" y="81.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="464" y="64" width="24" height="24" fill="color-mix(in srgb,var(--accent) 45%,var(--sheet))" stroke="var(--line)"/><text x="476.0" y="81.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="490" y="64" width="24" height="24" fill="color-mix(in srgb,var(--accent) 45%,var(--sheet))" stroke="var(--line)"/><text x="502.0" y="81.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="412" y="90" width="24" height="24" fill="none" stroke="var(--line)"/><text x="424.0" y="107.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="438" y="90" width="24" height="24" fill="none" stroke="var(--line)"/><text x="450.0" y="107.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="464" y="90" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="476.0" y="107.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="490" y="90" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="502.0" y="107.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="412" y="116" width="24" height="24" fill="none" stroke="var(--line)"/><text x="424.0" y="133.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="438" y="116" width="24" height="24" fill="none" stroke="var(--line)"/><text x="450.0" y="133.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="464" y="116" width="24" height="24" fill="none" stroke="var(--line)"/><text x="476.0" y="133.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="490" y="116" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="502.0" y="133.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="412" y="156" width="24" height="24" fill="none" stroke="var(--line)"/><text x="424.0" y="173.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="438" y="156" width="24" height="24" fill="none" stroke="var(--line)"/><text x="450.0" y="173.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="464" y="156" width="24" height="24" fill="var(--s1-bg)" stroke="var(--line)"/><text x="476.0" y="173.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="490" y="156" width="24" height="24" fill="var(--s1-bg)" stroke="var(--line)"/><text x="502.0" y="173.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="438" y="64" width="24" height="24" fill="none" stroke="var(--s1)" stroke-width="2.2"/><text x="560" y="110" font-family="Schibsted Grotesk,sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="var(--muted)">→</text><text x="660" y="22" font-family="Schibsted Grotesk,sans-serif" font-size="14" font-weight="400" text-anchor="middle" fill="var(--muted)">rotation 3</text><rect x="608" y="38" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="620.0" y="55.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="634" y="38" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="646.0" y="55.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="660" y="38" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="672.0" y="55.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="686" y="38" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="698.0" y="55.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="608" y="64" width="24" height="24" fill="none" stroke="var(--line)"/><text x="620.0" y="81.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="634" y="64" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="646.0" y="81.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="660" y="64" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="672.0" y="81.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="686" y="64" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="698.0" y="81.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="608" y="90" width="24" height="24" fill="none" stroke="var(--line)"/><text x="620.0" y="107.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="634" y="90" width="24" height="24" fill="none" stroke="var(--line)"/><text x="646.0" y="107.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="660" y="90" width="24" height="24" fill="color-mix(in srgb,var(--accent) 45%,var(--sheet))" stroke="var(--line)"/><text x="672.0" y="107.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="686" y="90" width="24" height="24" fill="color-mix(in srgb,var(--accent) 45%,var(--sheet))" stroke="var(--line)"/><text x="698.0" y="107.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="608" y="116" width="24" height="24" fill="none" stroke="var(--line)"/><text x="620.0" y="133.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="634" y="116" width="24" height="24" fill="none" stroke="var(--line)"/><text x="646.0" y="133.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="660" y="116" width="24" height="24" fill="none" stroke="var(--line)"/><text x="672.0" y="133.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="686" y="116" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="698.0" y="133.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="608" y="156" width="24" height="24" fill="none" stroke="var(--line)"/><text x="620.0" y="173.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="634" y="156" width="24" height="24" fill="none" stroke="var(--line)"/><text x="646.0" y="173.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="660" y="156" width="24" height="24" fill="none" stroke="var(--line)"/><text x="672.0" y="173.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="686" y="156" width="24" height="24" fill="var(--s1-bg)" stroke="var(--line)"/><text x="698.0" y="173.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="660" y="90" width="24" height="24" fill="none" stroke="var(--s1)" stroke-width="2.2"/><text x="756" y="110" font-family="Schibsted Grotesk,sans-serif" font-size="22" font-weight="400" text-anchor="middle" fill="var(--muted)">→</text><text x="856" y="22" font-family="Schibsted Grotesk,sans-serif" font-size="14" font-weight="400" text-anchor="middle" fill="var(--muted)">rotation 4</text><rect x="804" y="38" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="816.0" y="55.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="830" y="38" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="842.0" y="55.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="856" y="38" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="868.0" y="55.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="882" y="38" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="894.0" y="55.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="804" y="64" width="24" height="24" fill="none" stroke="var(--line)"/><text x="816.0" y="81.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="830" y="64" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="842.0" y="81.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="856" y="64" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="868.0" y="81.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="882" y="64" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="894.0" y="81.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="804" y="90" width="24" height="24" fill="none" stroke="var(--line)"/><text x="816.0" y="107.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="830" y="90" width="24" height="24" fill="none" stroke="var(--line)"/><text x="842.0" y="107.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="856" y="90" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="868.0" y="107.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="882" y="90" width="24" height="24" fill="var(--s0-bg)" stroke="var(--line)"/><text x="894.0" y="107.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="804" y="116" width="24" height="24" fill="none" stroke="var(--line)"/><text x="816.0" y="133.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="830" y="116" width="24" height="24" fill="none" stroke="var(--line)"/><text x="842.0" y="133.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="856" y="116" width="24" height="24" fill="none" stroke="var(--line)"/><text x="868.0" y="133.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="882" y="116" width="24" height="24" fill="color-mix(in srgb,var(--accent) 45%,var(--sheet))" stroke="var(--line)"/><text x="894.0" y="133.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--fg)">×</text><rect x="804" y="156" width="24" height="24" fill="none" stroke="var(--line)"/><text x="816.0" y="173.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="830" y="156" width="24" height="24" fill="none" stroke="var(--line)"/><text x="842.0" y="173.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="856" y="156" width="24" height="24" fill="none" stroke="var(--line)"/><text x="868.0" y="173.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="882" y="156" width="24" height="24" fill="none" stroke="var(--line)"/><text x="894.0" y="173.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><rect x="882" y="116" width="24" height="24" fill="none" stroke="var(--s1)" stroke-width="2.2"/><text x="856" y="208" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">zero: drop it</text></svg></div><figcaption><b>Fig. 2 — A triangle absorbs a row.</b> Four columns, four rotations. At each step the new row's leading entry is rotated into the diagonal (outlined), and that row of the triangle changes (shaded). At the end the new row is zero and can be dropped.</figcaption></figure>
+
+  <h3 id="s-why"><span class="n">5</span>Why the Triangle Is Enough</h3>
+  <p><span class="mnote"><b>In one line.</b> R is the Cholesky factor of the cross-product matrix, found without ever forming that matrix.</span>Least squares needs only lengths and angles between columns, and a rotation changes neither. In symbols, with Q a pile of rotations, QᵀQ = I, so</p>
+  <div class="eq">\[ U^\top U = R^\top Q^\top Q\,R = R^\top R . \]</div>
+  <p>Let each row of U be one observation, (x₁, …, x<sub>k</sub>, y), with y as the last column. The triangle then splits into three pieces, and each is something you want:</p>
+  <div class="eq">\[ W=\begin{pmatrix} R & z\\ 0 & \rho\end{pmatrix},\qquad R\,\hat\beta = z,\qquad \rho^2=\textstyle\sum (y-\hat y)^2 . \]</div>
+  <p>R is triangular, so β comes out by back-substitution, last coefficient first. The corner ρ is the root of the residual sum of squares, with no residual ever computed.</p>
+</section>
+
+<section class="part" id="algorithm">
+  <h2>The Algorithm</h2>
+  <h3 id="pseudo">Line by Line</h3>
+  <div class="pc">
+    <div class="pchead"><div></div><div>Pseudo-code: absorb one observation</div><div>q · <code>.gv.upd</code></div></div>
+    <div class="pcrow"><span class="ln">1</span><div class="ps">Fade the old triangle by √λ</div><div class="code"><pre>sqrt[lam]*W</pre></div><div class="why">λ = 1 remembers everything. The root is there because W is the root of the cross-products, which fade by λ.</div></div>
+    <div class="pcrow"><span class="ln">2</span><div class="ps">Put the new row u underneath</div><div class="code"><pre>S:(sqrt[lam]*W),enlist u</pre></div><div class="why">n rows become n + 1.</div></div>
+    <div class="pcrow"><span class="ln">3</span><div class="ps"><span class="kw">for</span> each column j: find c, s from the diagonal and the new row</div><div class="code"><pre>g:.gv.cs[S[j;j];S[n;j]]</pre></div><div class="why">Divides the smaller number by the larger before squaring, so 1e200 does not overflow.</div></div>
+    <div class="pcrow"><span class="ln">4</span><div class="ps ind1">rotate rows j and n</div><div class="code"><pre>S:.gv.rot[S;j;n;g 0;g 1]</pre></div><div class="why">In the source, lines 3 and 4 are one function, <code>.gv.step</code>, and the <span class="kw">for</span> is Over: <code>.gv.step/[S;pairs]</code>.</div></div>
+    <div class="pcrow"><span class="ln">5</span><div class="ps">Drop the last row, now zero</div><div class="code"><pre>n#S</pre></div><div class="why">What is left of it is rounding, around 1e-16.</div></div>
+  </div>
+  <p>Start from <code>.gv.zero n</code>, a matrix of zeros, and the first few rows simply fill the triangle in. There is no warm-up case, but β is meaningless until at least k independent rows have arrived.</p>
+
+  <h3 id="eig">Eigenvalues by Rotation</h3>
+  <p class="lead"><span class="mnote"><b>Why a quant cares.</b> The eigenvectors of a covariance matrix are its principal components; the eigenvalues are the variance along each. That is PCA, a statistical risk model, and the test for whether a matrix is safe to invert.</span>A covariance matrix C is symmetric. Rotate it from both sides, GCGᵀ, and it stays symmetric with the same eigenvalues. Jacobi's method (1846) chooses each rotation to zero one off-diagonal pair. Do that for every pair, over and over, and the off-diagonal fades away. The diagonal is left holding the eigenvalues, and the product of the rotations holds the eigenvectors.</p>
+  <p><b>Choosing the angle.</b> Only rows and columns i and j change. In that 2 × 2 block the new off-diagonal is zero when</p>
+  <div class="eq">\[ \tau=\frac{a_{jj}-a_{ii}}{2a_{ij}},\qquad t^2+2\tau t-1=0,\qquad t=\frac{\operatorname{sign}\tau}{|\tau|+\sqrt{1+\tau^2}},\qquad c=\frac{1}{\sqrt{1+t^2}},\; s=-tc \]</div>
+  <p>t is tan θ, and of the two roots this is the smaller, so the turn is never more than 45°. That keeps it from swapping the diagonal entries and undoing earlier work. The two diagonal entries then move by the same amount, in opposite directions:</p>
+  <div class="eq">\[ a_{ii}' = a_{ii}-t\,a_{ij},\qquad a_{jj}'=a_{jj}+t\,a_{ij},\qquad a_{ij}'=0 \]</div>
+  <p><b>By hand.</b> For C = (2 1; 1 2), τ = 0, so t = 1 and c = 1/√2. The diagonal becomes 2 − 1 = 1 and 2 + 1 = 3, with eigenvectors (1, 1)/√2 and (1, −1)/√2. A 2 × 2 needs one rotation.</p>
+  <p><b>Why it ends.</b> A rotation keeps the total sum of squares. Zeroing a<sub>ij</sub> moves 2a<sub>ij</sub>² from off the diagonal onto it, so the off-diagonal shrinks at every step. Later rotations bring back small values where zeros were, but near the end each sweep roughly squares the remaining error. That is why the digits arrive all at once in Fig. 3.</p>
+  <figure><div class="fig"><svg viewBox="0 0 880 310" role="img" aria-label="Off-diagonal size per Jacobi sweep, log scale"><line x1="70" y1="20.0" x2="760" y2="20.0" stroke="var(--line)" stroke-width="1" /><text x="60" y="24.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">10<tspan dy="-6" font-size="10">2</tspan></text><line x1="70" y1="47.77777777777777" x2="760" y2="47.77777777777777" stroke="var(--line)" stroke-width="1" /><text x="60" y="51.77777777777777" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">10<tspan dy="-6" font-size="10">0</tspan></text><line x1="70" y1="75.55555555555554" x2="760" y2="75.55555555555554" stroke="var(--line)" stroke-width="1" /><text x="60" y="79.55555555555554" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">10<tspan dy="-6" font-size="10">-2</tspan></text><line x1="70" y1="103.33333333333333" x2="760" y2="103.33333333333333" stroke="var(--line)" stroke-width="1" /><text x="60" y="107.33333333333333" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">10<tspan dy="-6" font-size="10">-4</tspan></text><line x1="70" y1="131.1111111111111" x2="760" y2="131.1111111111111" stroke="var(--line)" stroke-width="1" /><text x="60" y="135.1111111111111" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">10<tspan dy="-6" font-size="10">-6</tspan></text><line x1="70" y1="158.88888888888889" x2="760" y2="158.88888888888889" stroke="var(--line)" stroke-width="1" /><text x="60" y="162.88888888888889" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">10<tspan dy="-6" font-size="10">-8</tspan></text><line x1="70" y1="186.66666666666666" x2="760" y2="186.66666666666666" stroke="var(--line)" stroke-width="1" /><text x="60" y="190.66666666666666" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">10<tspan dy="-6" font-size="10">-10</tspan></text><line x1="70" y1="214.44444444444446" x2="760" y2="214.44444444444446" stroke="var(--line)" stroke-width="1" /><text x="60" y="218.44444444444446" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">10<tspan dy="-6" font-size="10">-12</tspan></text><line x1="70" y1="242.2222222222222" x2="760" y2="242.2222222222222" stroke="var(--line)" stroke-width="1" /><text x="60" y="246.2222222222222" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">10<tspan dy="-6" font-size="10">-14</tspan></text><line x1="70" y1="270.0" x2="760" y2="270.0" stroke="var(--line)" stroke-width="1" /><text x="60" y="274.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">10<tspan dy="-6" font-size="10">-16</tspan></text><text x="70" y="292" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><text x="140" y="292" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">1</text><text x="210" y="292" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">2</text><text x="280" y="292" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">3</text><text x="350" y="292" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">4</text><text x="420" y="292" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">5</text><text x="490" y="292" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">6</text><text x="560" y="292" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">7</text><text x="630" y="292" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">8</text><text x="700" y="292" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">9</text><text x="415" y="308" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">sweeps</text><polyline fill="none" stroke="var(--s1)" stroke-width="2.2" points="70.0,25.3 140.0,35.5 210.0,47.1 280.0,66.4 350.0,75.0 420.0,82.8 490.0,121.8 560.0,197.4 630.0,245.2"/><circle cx="70.0" cy="25.3" r="3.5" fill="var(--s1)"/><circle cx="140.0" cy="35.5" r="3.5" fill="var(--s1)"/><circle cx="210.0" cy="47.1" r="3.5" fill="var(--s1)"/><circle cx="280.0" cy="66.4" r="3.5" fill="var(--s1)"/><circle cx="350.0" cy="75.0" r="3.5" fill="var(--s1)"/><circle cx="420.0" cy="82.8" r="3.5" fill="var(--s1)"/><circle cx="490.0" cy="121.8" r="3.5" fill="var(--s1)"/><circle cx="560.0" cy="197.4" r="3.5" fill="var(--s1)"/><circle cx="630.0" cy="245.2" r="3.5" fill="var(--s1)"/><text x="642" y="250.23320992040337" font-family="Schibsted Grotesk,sans-serif" font-size="14" font-weight="600" text-anchor="start" fill="var(--s1)">20 × 20</text><polyline fill="none" stroke="var(--accent)" stroke-width="2.2" points="70.0,39.9 140.0,60.1 210.0,89.2 280.0,175.3 350.0,264.4"/><circle cx="70.0" cy="39.9" r="3.5" fill="var(--accent)"/><circle cx="140.0" cy="60.1" r="3.5" fill="var(--accent)"/><circle cx="210.0" cy="89.2" r="3.5" fill="var(--accent)"/><circle cx="280.0" cy="175.3" r="3.5" fill="var(--accent)"/><circle cx="350.0" cy="264.4" r="3.5" fill="var(--accent)"/><text x="362" y="269.3606734283983" font-family="Schibsted Grotesk,sans-serif" font-size="14" font-weight="600" text-anchor="start" fill="var(--accent)">4 × 4</text></svg></div><figcaption><b>Fig. 3 — Size off the diagonal, sweep by sweep</b>, on a log scale. The 4 × 4 is lab C1, the 20 × 20 lab C3. Both coast, then fall off a cliff. <code>.gv.jacobi</code> stops at 10<sup>−14</sup> of the matrix's size. Computed.</figcaption></figure>
+  <div class="shard-note" id="units"><div class="note-title">Jacobi or a library?</div><p>q has no eigenvalue primitive. Each sweep costs about n³, so Jacobi in q is comfortable up to a few hundred names: a factor covariance, a sector block, a curve. For a full universe, call LAPACK through PyKX or a C shim. Jacobi still has two strengths: its eigenvectors are orthogonal to rounding, and its small eigenvalues are accurate to their own size, not just to the largest one.</p></div>
+
+  <h3 id="choose">When to Use It</h3>
+  <div class="tbl"><table class="wide"><thead><tr><th>Method</th><th>Best for</th><th>Weakness</th></tr></thead><tbody>
+    <tr><td>Running XᵀX sums</td><td>Streaming with few, unrelated regressors. Cheaper than rotations, merges by adding, and <code>flip[X] mmu X</code> handles a whole batch at once.</td><td>Squares the condition number: half the digits are gone before you solve (B5).</td></tr>
+    <tr><td>Givens</td><td>Streaming with related regressors: factors, book levels, lags of one series. Row in, triangle out.</td><td>An interpreted step per column per row. For a large batch in q, it is the slow choice.</td></tr>
+    <tr><td>Householder QR</td><td>One big batch: zeros a whole column at once.</td><td>Not built for rows arriving singly, and not a q primitive.</td></tr>
+    <tr><td><code>lsq</code></td><td>One batch that fits in memory.</td><td>Needs every row, every time.</td></tr>
+  </tbody></table></div>
+  <div class="shard-note" id="scope"><div class="note-title">If your regressors are well behaved, use the sums</div><p>Running sums of XᵀX and Xᵀy are simpler and faster. Reach for rotations when columns move together, when units differ by orders of magnitude, or when the fit must survive a long session unattended.</p></div>
+</section>
+
+<section class="part" id="run">
+  <h2>Run It</h2>
+  <div class="cols">
+    <div class="step" id="step-01"><h3><span class="n">01</span>Load and Test</h3>
+      <p>Three files: <code>givens.q</code>, <code>dump.q</code> and the labs' 2,000 synthetic fills, <code>fills.csv</code>. No libraries.</p>
+      <div class="code"><pre data-lang="sh">cd ~/Code/givens-rotation
+q dump.q          # twenty-two tests, then two timings</pre></div>
+      <p class="warn"><b>Where the numbers come from.</b> Every figure below was computed by <code>mirror.py</code>, a NumPy copy of <code>givens.q</code>. The q has not yet been run; <code>dump.q</code> is the check.</p></div>
+    <div class="step" id="step-02"><h3><span class="n">02</span>On a Tickerplant</h3>
+      <p>One triangle per sym, in an ordinary subscriber. The process holds sixteen floats a name and never grows with the day.</p>
+      <div class="code"><pre>\l givens.q
+.gv.lam:0.99
+upd:{[t;x] if[t=`fill; .gv.tick'[x`sym;
+  flip (count[x]#1f;x`spread;x`impact;x`slip)]]}
+h:hopen `:localhost:5010
+h(".u.sub";`fill;`)
+/ any time after that
+.gv.beta each .gv.W</pre></div></div>
+  </div>
+  <h3 id="source">The Source</h3>
+  <div class="srcfiles"><details class="srcfile"><summary><span class="fn">givens.q</span><span class="role">the rotation, QR, streaming fits, Jacobi</span><span class="lc">76 lines</span></summary><div class="body"><div class="code"><pre>/ givens.q — the Givens rotation in q, and what it is good for: QR, streaming least squares, eigenvalues.
+/ A matrix is a list of float rows. A rotation replaces two rows with two mixtures of them, so in q
+/ it is four vector multiplies and two vector adds, with no loop over columns.
+/ Load: q givens.q      Test: q dump.q
+
+/ ======================= one rotation =======================
+/ .gv.cs[a;b] gives (c;s;r) such that c·a + s·b = r &gt;= 0 and c·b − s·a = 0.
+/ The smaller number is always divided by the larger, so nothing is squared that could overflow.
+.gv.big:{[a;b] t:b%a; u:sqrt 1+t*t; c:signum[a]%u; (c;c*t;u*abs a)}      / |a| &gt;= |b|, a not 0
+.gv.cs:{[a;b] $[0f=b; $[a&lt;0;(-1f;0f;neg a);(1f;0f;a)]; abs[a]&lt;abs b; .gv.big[b;a] 1 0 2; .gv.big[a;b]]}
+
+/ rotate rows i and j of A
+.gv.rot:{[A;i;j;c;s] @[A;i,j;:;((c*A i)+s*A j;(c*A j)-s*A i)]}
+
+/ zero the entry at row p 1, column p 0, by rotating it into the diagonal row p 0
+.gv.step:{[A;p] g:.gv.cs[A[p 0;p 0];A[p 1;p 0]]; .gv.rot[A;p 0;p 1;g 0;g 1]}
+
+/ ======================= QR =======================
+.gv.eye:{&quot;f&quot;$n=/:n:til x}
+.gv.pairs:{[m;n] raze {[m;j] j,/:(j+1)_til m}[m] each til n&amp;m-1}         / (column;row) below the diagonal
+.gv.qr:{[A] m:count A; n:count A 0;                                      / rotate A and I side by side
+  S:.gv.step/[(&quot;f&quot;$A),&#x27;.gv.eye m;.gv.pairs[m;n]];
+  (flip n _/:S;n#/:S)}                                                   / (Q;R)
+
+/ ======================= Stewart&#x27;s storage =======================
+/ A rotation is one number, kept in the entry it zeroed. Small values hold the sine, large ones the cosine.
+/ Decoding may give (-c;-s), so rotate with the decoded pair: it zeroes the same entry.
+.gv.enc:{[c;s] $[0f=c;1f; abs[s]&lt;abs c;.5*s*signum c; 2*signum[s]%c]}
+.gv.dec:{[p] $[1f=p;0 1f; 1&gt;abs p;[s:2*p;(sqrt 1-s*s;s)]; [c:2%p;(c;sqrt 1-c*c)]]}
+.gv.istep:{[A;p] j:p 0; i:p 1; g:.gv.cs[A[j;j];A[i;j]]; h:.gv.enc[g 0;g 1]; d:.gv.dec h;
+  B:.gv.rot[A;j;i;d 0;d 1];
+  B:@[B;j,i;:;(j#/:A j,i),&#x27;j _/:B j,i];                                  / columns left of j hold earlier rotations
+  .[B;(i;j);:;h]}
+.gv.pack:{[A] .gv.istep/[&quot;f&quot;$A;.gv.pairs[count A;count A 0]]}            / R on and above the diagonal, Q below
+.gv.qty:{[P;y] {[P;y;p] d:.gv.dec P[p 1;p 0]; a:y p;                     / Q&#x27;y, from the packed matrix
+  @[y;p;:;((d wsum a);((d 0)*a 1)-(d 1)*a 0)]}[P]/[&quot;f&quot;$y;.gv.pairs[count P;count P 0]]}
+
+/ ======================= streaming least squares =======================
+/ The state W is the triangle of every row (x1 … xk y) seen so far: k+1 by k+1, whatever the row count.
+/ Its first k columns are R, its last column holds Q&#x27;y, and its corner is the root of the residual sum of squares.
+.gv.zero:{(x;x)#0f}
+.gv.upd:{[lam;W;u] n:count W; n#.gv.step/[(sqrt[lam]*W),enlist &quot;f&quot;$u;(til n),\:n]}   / absorb one row
+.gv.fit:{[U] .gv.upd[1f]/[.gv.zero count U 0;U]}                         / absorb a list of rows
+.gv.merge:{[W;V] .gv.upd[1f]/[W;V]}                                      / a triangle is only more rows
+.gv.bs:{[R;y] {[R;y;x;i] @[x;i;:;(y[i]-R[i] wsum x)%R[i;i]]}[R;y]/[count[y]#0f;reverse til count y]}
+.gv.beta:{[W] k:-1+count W; .gv.bs[k#/:k#W;last each k#W]}
+.gv.rss:{[W] e*e:last last W}
+
+/ remove a row: the hyperbolic rotation. Signals &#x27;downdate when the row cannot have been in W.
+.gv.dnstep:{[S;p] j:p 0; i:p 1; r:S[j;j]; b:S[i;j];
+  if[0f=b; :S];
+  h:(r-b)*r+b; if[h&lt;=0; &#x27;&quot;downdate&quot;];
+  c:sqrt[h]%r; s:b%r; w:(S[j]-s*S i)%c;
+  @[S;j,i;:;(w;(c*S i)-s*w)]}
+.gv.dn:{[W;u] n:count W; n#.gv.dnstep/[W,enlist &quot;f&quot;$u;(til n),\:n]}
+
+/ ======================= Jacobi: eigenvalues of a symmetric matrix =======================
+/ The same rotation from both sides. S is (A;V); the rows of V become the eigenvectors.
+.gv.jstep:{[S;p] A:S 0; i:p 0; j:p 1;
+  if[0f=A[i;j]; :S];
+  tau:(A[j;j]-A[i;i])%2*A[i;j];
+  t:$[tau&lt;0;-1f;1f]%abs[tau]+sqrt 1+tau*tau;
+  c:1%sqrt 1+t*t; G:.gv.rot[;i;j;c;neg t*c];
+  (G flip G A;G S 1)}
+.gv.off:{[A] sqrt sum raze {x*x} A*not .gv.eye count A}                / size off the diagonal
+.gv.sweep:{[P;S] .gv.jstep/[S;P]}                                        / every pair once
+/ sweep until the off-diagonal is 1e-14 of the whole, at most 50 times. S is (A;V;sweeps)
+.gv.jacobi:{[A] A:&quot;f&quot;$A; n:count A; P:.gv.pairs[n;n]; tol:1e-14*sqrt sum raze A*A;
+  S:{[tol;S] (50&gt;S 2)&amp;tol&lt;.gv.off S 0}[tol] {[P;S] .gv.sweep[P;2#S],1+S 2}[P]/(A;.gv.eye n;0);
+  d:(S 0)@&#x27;til n; o:idesc d; (d o;S[1] o;S 2)}                           / (values;vectors;sweeps), largest first
+
+/ ======================= the tickerplant =======================
+/ One triangle per sym. Nothing else is kept: no rows, no window.
+.gv.lam:1f
+.gv.W:(`symbol$())!()
+.gv.tick:{[s;u] .gv.W[s]:.gv.upd[.gv.lam;$[s in key .gv.W;.gv.W s;.gv.zero count u];u];}</pre></div></div></details><details class="srcfile"><summary><span class="fn">dump.q</span><span class="role">twenty-two tests</span><span class="lc">41 lines</span></summary><div class="body"><div class="code"><pre>/ dump.q — the tests. One line each, PASS or FAIL.   Run: q dump.q   (needs fills.csv beside it)
+if[not `gv in key `; system&quot;l givens.q&quot;];
+.t.n:0; .t.ok:0;
+.t.run:{[name;f;tol] e:@[{&quot;f&quot;$x[]};f;{-2 x;0w}]; p:e&lt;=tol; .t.n+:1; .t.ok+:p;
+  -1 (44$name),(14$string e),$[p;&quot;PASS&quot;;&quot;FAIL&quot;];}
+.t.d:{max abs raze raze x-y}
+fl:(&quot;SFFF&quot;;enlist&quot;,&quot;)0:`:fills.csv
+U:flip &quot;f&quot;$(count[fl]#1f;fl`spread;fl`impact;fl`slip)
+X:3#/:U; Y:last each U
+B:first lsq[enlist Y;flip X]
+A:(3 5 4f;4 15 2f;0 12 3f)
+
+.t.run[&quot;cs: 3 4 gives 0.6 0.8 5&quot;;{.t.d[.gv.cs[3f;4f];.6 .8 5]};1e-15]
+.t.run[&quot;cs: 1e200 does not overflow&quot;;{.t.d[2#.gv.cs[3e200;4e200];.6 .8]};1e-15]
+.t.run[&quot;cs: r &gt;= 0 for all signs&quot;;{max {r:.gv.cs[x;y]; abs[((r 0)*x)+((r 1)*y)-5]+abs ((r 0)*y)-(r 1)*x} .&#x27; (3 4f;-3 4f;3 -4f;-3 -4f)};1e-14]
+.t.run[&quot;cs: zeros&quot;;{.t.d[.gv.cs&#x27;[0 0 -2f;0 5 0f];(1 0 0f;0 1 5f;-1 0 2f)]};0f]
+.t.run[&quot;qr: R of the integer matrix&quot;;{.t.d[(.gv.qr A)1;(5 15 4f;0 13 2f;0 0 3f)]};1e-13]
+.t.run[&quot;qr: Q R = A&quot;;{.t.d[mmu . .gv.qr A;A]};1e-13]
+.t.run[&quot;qr: Q&#x27;Q = I&quot;;{q:first .gv.qr A; .t.d[flip[q] mmu q;.gv.eye 3]};1e-13]
+.t.run[&quot;enc, dec: a sine of 1e-9 survives&quot;;{abs 1e-9-last .gv.dec .gv.enc[1f;1e-9]};1e-24]
+.t.run[&quot;enc, dec: a cosine of 1e-9 survives&quot;;{abs 1e-9-first .gv.dec .gv.enc[1e-9;1f]};1e-24]
+.t.run[&quot;pack: R above, rotations below&quot;;{.t.d[.gv.pack A;(5 15 4f;((10%3),13 2f);0 5.2 3)]};1e-13]
+.t.run[&quot;qty: Q&#x27;A = R from the packed matrix&quot;;{r:flip .gv.qty[.gv.pack A] each flip A; .t.d[r;(5 15 4f;0 13 2f;0 0 3f)]};1e-13]
+W:.gv.fit U
+.t.run[&quot;fit: beta against lsq&quot;;{.t.d[.gv.beta W;B]};1e-9]
+.t.run[&quot;fit: rss against residuals&quot;;{e:Y-X mmu B; abs .gv.rss[W]-e wsum e};1e-6]
+.t.run[&quot;merge: 4 shards against one pass&quot;;{.t.d[.gv.merge/[.gv.fit each 500 cut U];W]};1e-9]
+.t.run[&quot;dn: remove the first 500 rows&quot;;{.t.d[.gv.beta .gv.dn/[W;500#U];.gv.beta .gv.fit 500 _ U]};1e-9]
+.t.run[&quot;dn: refuses a row never absorbed&quot;;{&quot;f&quot;$not &quot;downdate&quot;~.[.gv.dn;(W;4#1e6);{x}]};0f]
+.t.run[&quot;Lauchli: beta is 1 1&quot;;{e:1e-9; .t.d[.gv.beta .gv.fit (1 1 2f;(e;0f;e);(0f;e;e));1 1f]};1e-6]
+C:flip[X] mmu X
+.t.run[&quot;jacobi: (2 1;1 2) is 3 and 1, one sweep&quot;;{j:.gv.jacobi (2 1f;1 2f); .t.d[j 0;3 1f]+abs 1-j 2};1e-15]
+.t.run[&quot;jacobi: a 20 by 20 in at most 12 sweeps&quot;;{M:{x+flip x} 20 20#400?1f; j:.gv.jacobi M;
+  (.t.d[flip[j 1] mmu (j 0)*j 1;M]%max raze M)|1e-20*12&lt;j 2};1e-12]
+.t.run[&quot;jacobi: V&#x27;DV = C, relative&quot;;{j:.gv.jacobi C; .t.d[flip[j 1] mmu (j 0)*j 1;C]%max raze C};1e-13]
+.t.run[&quot;jacobi: V V&#x27; = I&quot;;{v:(.gv.jacobi C) 1; .t.d[v mmu flip v;.gv.eye 3]};1e-13]
+.t.run[&quot;tick: per-sym triangles against batch&quot;;{.gv.W:(`symbol$())!(); .gv.tick&#x27;[fl`sym;U];
+  max {.t.d[.gv.W x;.gv.fit U where x=fl`sym]} each distinct fl`sym};1e-9]
+-1 string[.t.ok],&quot;/&quot;,string[.t.n],&quot; PASS&quot;;
+show system&quot;ts:100 .gv.upd[1f;W;first U]&quot;
+show system&quot;ts .gv.fit U&quot;</pre></div></div></details><details class="srcfile"><summary><span class="fn">mirror.py</span><span class="role">the same in NumPy; writes fills.csv</span><span class="lc">105 lines</span></summary><div class="body"><div class="code"><pre data-lang="py">&quot;&quot;&quot;givens.q in NumPy, operation for operation: writes fills.csv and prints every number in the article.&quot;&quot;&quot;
+import numpy as np, csv
+def big(a,b):
+    t=b/a;u=np.sqrt(1+t*t);c=np.sign(a)/u;return c,c*t,u*abs(a)
+def cs(a,b):
+    if b==0: return (-1.,0.,-a) if a&lt;0 else (1.,0.,a)
+    if abs(a)&lt;abs(b):
+        x=big(b,a);return x[1],x[0],x[2]
+    return big(a,b)
+def rot(A,i,j,c,s):
+    A=A.copy();x,y=A[i].copy(),A[j].copy();A[i]=c*x+s*y;A[j]=c*y-s*x;return A
+def step(A,j,i):
+    c,s,_=cs(A[j,j],A[i,j]);return rot(A,j,i,c,s)
+def enc(c,s): return 1. if c==0 else .5*s*np.sign(c) if abs(s)&lt;abs(c) else 2*np.sign(s)/c
+def dec(p):
+    if p==1: return 0.,1.
+    if abs(p)&lt;1: return np.sqrt(1-(2*p)**2),2*p
+    return 2/p,np.sqrt(1-(2/p)**2)
+def pack(A):
+    A=A.copy();m,n=A.shape
+    for j in range(min(n,m-1)):
+        for i in range(j+1,m):
+            c,s,_=cs(A[j,j],A[i,j]);h=enc(c,s);c,s=dec(h);x,y=A[j,j:].copy(),A[i,j:].copy()
+            A[j,j:]=c*x+s*y;A[i,j:]=c*y-s*x;A[i,j]=h
+    return A
+def qty(P,y):
+    y=np.array(y,float);m,n=P.shape
+    for j in range(min(n,m-1)):
+        for i in range(j+1,m):
+            c,s=dec(P[i,j]);y[j],y[i]=c*y[j]+s*y[i],c*y[i]-s*y[j]
+    return y
+def upd(lam,W,u):
+    n=len(W);S=np.vstack([np.sqrt(lam)*W,u])
+    for j in range(n): S=step(S,j,n)
+    return S[:n]
+def fit(U,W=None,lam=1.):
+    W=np.zeros((U.shape[1],)*2) if W is None else W
+    for u in U: W=upd(lam,W,u)
+    return W
+def bs(R,y):
+    x=np.zeros(len(y))
+    for i in reversed(range(len(y))): x[i]=(y[i]-R[i]@x)/R[i,i]
+    return x
+beta=lambda W:bs(W[:-1,:-1],W[:-1,-1])
+def dn(W,u):
+    n=len(W);S=np.vstack([W,u])
+    for j in range(n):
+        r,b=S[j,j],S[n,j]
+        if b==0: continue
+        h=(r-b)*(r+b)
+        if h&lt;=0: raise ValueError(&#x27;downdate&#x27;)
+        c=np.sqrt(h)/r;s=b/r;w=(S[j]-s*S[n])/c;S[n]=c*S[n]-s*w;S[j]=w
+    return S[:n]
+def jacobi(A,sw=50):
+    n=len(A);V=np.eye(n);off=[];tol=1e-14*np.sqrt((A**2).sum())
+    o=lambda A:np.sqrt(((A-np.diag(np.diag(A)))**2).sum())
+    off.append(o(A))
+    for _ in range(sw):
+        for i in range(n):
+            for j in range(i+1,n):
+                if A[i,j]==0: continue
+                tau=(A[j,j]-A[i,i])/(2*A[i,j]);t=(-1. if tau&lt;0 else 1.)/(abs(tau)+np.sqrt(1+tau*tau))
+                c=1/np.sqrt(1+t*t);A=rot(rot(A,i,j,c,-t*c).T,i,j,c,-t*c);V=rot(V,i,j,c,-t*c)
+        off.append(o(A))
+        if off[-1]&lt;=tol: break
+    k=np.argsort(-np.diag(A));return np.diag(A)[k],V[k],off
+if __name__==&#x27;__main__&#x27;:
+    np.set_printoptions(precision=7,suppress=False,linewidth=140)
+    g=np.random.default_rng(1958);n=2000
+    sym=g.choice([&#x27;RY&#x27;,&#x27;TD&#x27;,&#x27;SHOP&#x27;,&#x27;ENB&#x27;],n);sp=np.round(g.gamma(4,1,n)+.5,3);im=np.round(g.gamma(3,2,n),3)
+    tb=np.where(np.arange(n)&lt;1000,.6,1.);sl=np.round(.5+.4*sp+tb*im+g.normal(0,3,n),3)
+    with open(&#x27;fills.csv&#x27;,&#x27;w&#x27;) as f:
+        f.write(&#x27;sym,spread,impact,slip\n&#x27;);[f.write(f&#x27;{a},{b:.3f},{c:.3f},{d:.3f}\n&#x27;) for a,b,c,d in zip(sym,sp,im,sl)]
+    U=np.column_stack([np.ones(n),sp,im,sl]);W=fit(U);print(&#x27;W\n&#x27;,W);B=np.linalg.lstsq(U[:,:3],U[:,3],rcond=None)[0]
+    print(&#x27;beta&#x27;,beta(W),&#x27;lstsq&#x27;,B,&#x27;diff&#x27;,abs(beta(W)-B).max(),&#x27;rss&#x27;,W[-1,-1]**2,&#x27;s&#x27;,np.sqrt(W[-1,-1]**2/(n-3)))
+    M=np.zeros((4,4))
+    for k in range(4): M=fit(fit(U[500*k:500*k+500]),M)
+    print(&#x27;merge diff&#x27;,abs(M-W).max())
+    D=W
+    for u in U[:500]: D=dn(D,u)
+    print(&#x27;dn&#x27;,beta(D),beta(fit(U[500:])),abs(beta(D)-beta(fit(U[500:]))).max())
+    for lam in (1.,.99):
+        S=np.zeros((4,4));P=[]
+        for i,u in enumerate(U):
+            S=upd(lam,S,u)
+            if i&gt;=19 and i%10==9: P.append((i+1,beta(S)[2]))
+        P=np.array(P);np.save(f&#x27;/tmp/p{lam}.npy&#x27;,P);print(lam,P[[98,108,118,148,-1]])
+    e=1e-9;L=np.array([[1,1,2],[e,0,e],[0,e,e]]);X=L[:,:2];print(&#x27;Lauchli&#x27;,beta(fit(L)),&#x27;XtX&#x27;,X.T@X,np.linalg.det(X.T@X),&#x27;cond&#x27;,np.linalg.cond(X))
+    # window drift: rolling 250 rows, one shock row of size 1e6 that enters then leaves
+    for K in (0,1e4,1e6,1e8):
+        Z=U[:1500].copy()
+        if K: Z[400,1:]*=K
+        T=fit(Z[:250])
+        try:
+            for t in range(250,1500): T=dn(upd(1.,T,Z[t]),Z[t-250])
+            print(&#x27;shock&#x27;,K,&#x27;err&#x27;,abs(beta(T)-beta(fit(Z[1250:]))).max())
+        except ValueError as x: print(&#x27;shock&#x27;,K,&#x27;fails at&#x27;,t)
+    # bucket version
+    for K in (1e8,):
+        Z=U[:1500].copy();Z[400,1:]*=K;bk=[fit(Z[i:i+50]) for i in range(0,1500,50)];T=np.zeros((4,4))
+        for b in bk[-5:]:T=fit(b,T)
+        print(&#x27;buckets&#x27;,abs(beta(T)-beta(fit(Z[1250:]))).max())
+    C=np.array([[4,2,1,.5],[2,3,1,.5],[1,1,2,.5],[.5,.5,.5,1]]);d,V,o=jacobi(C);print(&#x27;jacobi&#x27;,d,np.linalg.eigvalsh(C)[::-1],&#x27;\n&#x27;,V,&#x27;\n&#x27;,o)
+    C=U[:,:3].T@U[:,:3];d,V,o=jacobi(C);print(d,abs(V.T@(d[:,None]*V)-C).max()/C.max())
+    A=np.array([[3,5,4],[4,15,2],[0,12,3.]]);A1=step(A,0,1);print(A1);A1=step(A1,0,2);print(step(A1,1,2))</pre></div></div></details></div>
+</section>
+
+<section class="part" id="labs">
+  <h2>Labs</h2>
+  <div class="lab" id="lab-a1"><div class="notes"><h3><span class="n">A1</span>Three, Four, Five</h3><p>The rotation of Fig. 1. Then the same triangle scaled up by 1e200: squaring that would give infinity.</p><p class="notice">Expect 0.6, 0.8, 5. The scaled version has the same c and s.</p></div>
+    <div class="cmds"><div class="code"><pre>q)\l givens.q
+q).gv.cs[3f;4f]
+0.6 0.8 5
+q).gv.cs[3e200;4e200]
+q)sqrt sum {x*x} 3e200 4e200       / 0w: the textbook formula</pre></div></div></div>
+
+  <div class="lab" id="lab-a2"><div class="notes"><h3><span class="n">A2</span>QR in Whole Numbers</h3><p>The matrix <a href="#soul-worked">worked in full</a> above, now in q. The first rotation uses the 3-4-5 triangle, the second finds a zero already there, the third uses 5-12-13.</p><p class="notice">R is (5 15 4; 0 13 2; 0 0 3). After the first rotation row 1 reads 0, 5, −2.</p></div>
+    <div class="cmds"><div class="code"><pre>q)A:(3 5 4f;4 15 2f;0 12 3f)
+q).gv.step[A;0 1]                  / column 0, row 1
+q)r:.gv.qr A
+q)r 1                              / R
+q)(r 0) mmu r 1                    / A again
+q)flip[r 0] mmu r 0                / the identity</pre></div></div></div>
+
+  <div class="lab" id="lab-a3"><div class="notes"><h3><span class="n">A3</span>A Rotation in One Number</h3><p>Store only c, and recover s as √(1 − c²)? If s is tiny, c rounds to 1 and s comes back as 0. Stewart (1976) stores whichever of the two is <i>smaller</i>, which loses nothing, and marks which by size: s/2 is below 1, 2/c is above it. The case c = 0 is stored as 1.</p><p class="notice">The A2 matrix packs to (5 15 4; 3.333 13 2; 0 5.2 3): R above the diagonal, and below it 2/0.6, 0 and 2/(5/13). A sine of 10<sup>−9</sup> survives; the naive way returns 0.</p></div>
+    <div class="cmds"><div class="code"><pre>q)s:1e-9; c:sqrt 1-s*s
+q)sqrt 1-c*c                       / 0f: the sine is gone
+q).gv.dec .gv.enc[c;s]             / 1 1e-09
+q)P:.gv.pack A                     / R and Q in A's own nine cells
+q).gv.qty[P;3 4 0f]                / A's first column: 5 0 0, to rounding</pre></div></div></div>
+
+  <div class="lab" id="lab-b1"><div class="notes"><h3><span class="n">B1</span>Slippage on a Stream</h3><p>Each synthetic fill has a half-spread, an impact term (volatility times the root of participation) and a slippage, all in basis points. Fit slippage on the other two, one fill at a time.</p><p class="notice">β = 0.165, 0.428, 0.841; residual sum of squares 21,501.5. Against an ordinary batch fit, β differs by 1.6 × 10<sup>−14</sup>.</p></div>
+    <div class="cmds"><div class="code"><pre>q)fl:("SFFF";enlist",")0:`:fills.csv
+q)U:flip "f"$(count[fl]#1f;fl`spread;fl`impact;fl`slip)
+q)W:.gv.fit U                      / 2000 rows become 4 by 4
+q).gv.beta W
+0.1648969 0.4279269 0.8411889
+q)first lsq[enlist last each U;flip 3#/:U]
+q).gv.rss W</pre></div></div></div>
+
+  <div class="lab" id="lab-b2"><div class="notes"><h3><span class="n">B2</span>Learning to Forget</h3><p>The data hides a change. For the first 1,000 fills the impact coefficient is 0.6; after that it is 1.0. With λ = 1 the fit averages the two regimes. With λ = 0.99 it remembers roughly the last 1/(1 − λ) = 100 fills.</p><p class="notice">100 fills after the change, λ = 1 reads 0.66 and λ = 0.99 reads 0.86. By the end they read 0.84 and 1.12: the faster fit is noisier, too.</p></div>
+    <div class="cmds"><div class="code"><pre>q)b:{[lam] .gv.upd[lam]\[.gv.zero 4;U]}   / Scan keeps every triangle
+q)(.gv.beta b[1f] 1099) 2          / 0.6619660
+q)(.gv.beta b[.99] 1099) 2         / 0.8643320</pre></div></div>
+    <figure class="span"><div class="fig"><svg viewBox="0 0 880 320" role="img" aria-label="Impact coefficient estimates over 2000 fills for lambda 1 and 0.99"><line x1="60" y1="280.0" x2="760" y2="280.0" stroke="var(--line)" stroke-width="1" /><text x="50" y="284.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">0.0</text><line x1="60" y1="244.28571428571428" x2="760" y2="244.28571428571428" stroke="var(--line)" stroke-width="1" /><text x="50" y="248.28571428571428" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">0.2</text><line x1="60" y1="208.57142857142856" x2="760" y2="208.57142857142856" stroke="var(--line)" stroke-width="1" /><text x="50" y="212.57142857142856" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">0.4</text><line x1="60" y1="172.85714285714283" x2="760" y2="172.85714285714283" stroke="var(--line)" stroke-width="1" /><text x="50" y="176.85714285714283" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">0.6</text><line x1="60" y1="137.1428571428571" x2="760" y2="137.1428571428571" stroke="var(--line)" stroke-width="1" /><text x="50" y="141.1428571428571" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">0.8</text><line x1="60" y1="101.42857142857142" x2="760" y2="101.42857142857142" stroke="var(--line)" stroke-width="1" /><text x="50" y="105.42857142857142" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">1.0</text><line x1="60" y1="65.7142857142857" x2="760" y2="65.7142857142857" stroke="var(--line)" stroke-width="1" /><text x="50" y="69.7142857142857" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">1.2</text><line x1="60" y1="30.0" x2="760" y2="30.0" stroke="var(--line)" stroke-width="1" /><text x="50" y="34.0" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="end" fill="var(--muted)">1.4</text><text x="60.0" y="302" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">0</text><text x="235.0" y="302" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">500</text><text x="410.0" y="302" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">1,000</text><text x="585.0" y="302" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">1,500</text><text x="760.0" y="302" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">2,000</text><path d="M60.0 172.85714285714283H410.0V101.42857142857142H760.0" fill="none" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="6 4"/><polyline fill="none" stroke-width="2.2" stroke="var(--s1)" points="95.0,179.2 98.5,183.8 102.0,176.8 105.5,182.5 109.0,193.3 112.5,184.1 116.0,179.2 119.5,177.8 123.0,185.2 126.5,171.7 130.0,174.6 133.5,180.2 137.0,183.3 140.5,177.5 144.0,184.8 147.5,182.0 151.0,180.1 154.5,173.3 158.0,169.4 161.5,173.3 165.0,173.4 168.5,174.7 172.0,167.7 175.5,152.2 179.0,150.2 182.5,143.8 186.0,148.5 189.5,152.5 193.0,149.6 196.5,150.8 200.0,150.8 203.5,164.2 207.0,168.3 210.5,168.6 214.0,162.0 217.5,153.4 221.0,155.2 224.5,161.8 228.0,162.0 231.5,160.5 235.0,163.3 238.5,155.2 242.0,152.1 245.5,152.7 249.0,151.2 252.5,149.5 256.0,156.4 259.5,156.8 263.0,156.2 266.5,158.0 270.0,157.5 273.5,151.7 277.0,153.7 280.5,149.8 284.0,151.4 287.5,155.7 291.0,171.3 294.5,175.7 298.0,171.2 301.5,176.2 305.0,174.3 308.5,176.6 312.0,172.9 315.5,172.9 319.0,177.2 322.5,180.4 326.0,180.2 329.5,182.0 333.0,185.0 336.5,181.1 340.0,184.0 343.5,180.5 347.0,177.4 350.5,181.3 354.0,180.3 357.5,179.9 361.0,188.5 364.5,189.4 368.0,186.4 371.5,186.4 375.0,182.5 378.5,181.6 382.0,177.7 385.5,175.7 389.0,179.4 392.5,182.3 396.0,179.9 399.5,179.8 403.0,179.4 406.5,182.6 410.0,177.3 413.5,160.9 417.0,152.3 420.5,143.9 424.0,139.2 427.5,144.4 431.0,147.4 434.5,133.1 438.0,135.4 441.5,123.7 445.0,125.7 448.5,122.1 452.0,117.4 455.5,119.6 459.0,120.8 462.5,123.9 466.0,129.1 469.5,121.7 473.0,122.1 476.5,121.9 480.0,128.2 483.5,129.3 487.0,126.4 490.5,125.8 494.0,121.4 497.5,114.4 501.0,114.1 504.5,115.8 508.0,114.7 511.5,113.4 515.0,115.6 518.5,112.6 522.0,102.4 525.5,96.8 529.0,91.4 532.5,95.3 536.0,98.1 539.5,96.4 543.0,87.7 546.5,82.7 550.0,86.2 553.5,85.9 557.0,84.8 560.5,89.2 564.0,78.3 567.5,82.0 571.0,83.9 574.5,83.5 578.0,85.5 581.5,79.0 585.0,89.0 588.5,85.5 592.0,85.6 595.5,86.8 599.0,84.8 602.5,82.5 606.0,90.2 609.5,89.1 613.0,90.4 616.5,88.5 620.0,88.4 623.5,87.0 627.0,95.3 630.5,99.0 634.0,101.6 637.5,103.6 641.0,104.1 644.5,99.2 648.0,103.8 651.5,101.8 655.0,98.8 658.5,99.1 662.0,104.9 665.5,104.9 669.0,104.6 672.5,109.7 676.0,112.6 679.5,116.0 683.0,113.2 686.5,114.3 690.0,109.3 693.5,109.1 697.0,99.8 700.5,96.3 704.0,96.7 707.5,94.3 711.0,90.0 714.5,83.6 718.0,86.4 721.5,86.8 725.0,81.4 728.5,88.1 732.0,91.0 735.5,95.4 739.0,91.4 742.5,90.8 746.0,91.6 749.5,86.6 753.0,85.8 756.5,75.7 760.0,80.2"/><polyline fill="none" stroke-width="2.2" stroke="var(--accent)" points="95.0,178.1 98.5,181.3 102.0,176.8 105.5,180.2 109.0,186.7 112.5,182.0 116.0,179.5 119.5,178.6 123.0,181.9 126.5,175.6 130.0,176.8 133.5,179.4 137.0,180.8 140.5,178.6 144.0,181.7 147.5,180.6 151.0,179.8 154.5,177.4 158.0,176.0 161.5,177.0 165.0,176.8 168.5,177.2 172.0,175.2 175.5,170.5 179.0,169.5 182.5,167.3 186.0,168.0 189.5,168.2 193.0,167.3 196.5,167.1 200.0,166.8 203.5,169.5 207.0,170.4 210.5,170.4 214.0,168.9 217.5,166.5 221.0,166.6 224.5,167.8 228.0,167.8 231.5,167.4 235.0,167.8 238.5,165.9 242.0,165.1 245.5,164.9 249.0,164.4 252.5,163.9 256.0,164.9 259.5,164.7 263.0,164.4 266.5,164.6 270.0,164.4 273.5,163.2 277.0,163.4 280.5,162.6 284.0,162.7 287.5,163.2 291.0,165.6 294.5,166.4 298.0,165.8 301.5,166.7 305.0,166.5 308.5,166.8 312.0,166.5 315.5,166.6 319.0,167.6 322.5,168.2 326.0,168.2 329.5,168.8 333.0,169.5 336.5,169.3 340.0,169.7 343.5,169.6 347.0,169.2 350.5,169.9 354.0,170.0 357.5,170.1 361.0,171.7 364.5,172.1 368.0,171.7 371.5,171.9 375.0,171.4 378.5,171.4 382.0,170.9 385.5,170.7 389.0,171.2 392.5,171.6 396.0,171.4 399.5,171.5 403.0,171.5 406.5,172.0 410.0,171.6 413.5,169.9 417.0,168.9 420.5,167.6 424.0,166.7 427.5,167.0 431.0,167.2 434.5,165.0 438.0,165.2 441.5,162.2 445.0,161.8 448.5,161.2 452.0,158.9 455.5,158.9 459.0,159.0 462.5,158.4 466.0,158.6 469.5,157.1 473.0,156.8 476.5,156.4 480.0,157.0 483.5,157.0 487.0,156.0 490.5,156.0 494.0,154.7 497.5,153.6 501.0,153.4 504.5,153.3 508.0,153.1 511.5,152.9 515.0,153.0 518.5,152.7 522.0,151.3 525.5,150.6 529.0,149.8 532.5,149.7 536.0,149.6 539.5,148.1 543.0,147.0 546.5,145.7 550.0,145.4 553.5,145.3 557.0,144.6 560.5,144.6 564.0,143.0 567.5,143.1 571.0,142.5 574.5,142.5 578.0,142.5 581.5,141.7 585.0,142.0 588.5,141.6 592.0,141.6 595.5,141.6 599.0,141.3 602.5,141.0 606.0,140.5 609.5,139.4 613.0,139.0 616.5,138.5 620.0,138.6 623.5,138.5 627.0,138.7 630.5,138.5 634.0,138.0 637.5,138.0 641.0,137.7 644.5,137.1 648.0,137.5 651.5,137.3 655.0,137.0 658.5,136.9 662.0,136.9 665.5,136.9 669.0,136.6 672.5,136.3 676.0,136.4 679.5,136.5 683.0,136.3 686.5,136.2 690.0,135.8 693.5,135.3 697.0,134.5 700.5,134.2 704.0,134.2 707.5,133.5 711.0,133.1 714.5,132.3 718.0,132.2 721.5,132.0 725.0,131.4 728.5,131.7 732.0,131.6 735.5,131.9 739.0,131.5 742.5,131.5 746.0,131.2 749.5,130.7 753.0,130.5 756.5,129.9 760.0,129.8"/><text x="768" y="78.20990112592264" font-family="Schibsted Grotesk,sans-serif" font-size="14" font-weight="600" text-anchor="start" fill="var(--s1)">λ = 0.99</text><text x="768" y="111.42857142857142" font-family="Schibsted Grotesk,sans-serif" font-size="14" font-weight="400" text-anchor="start" fill="var(--fg)">truth</text><text x="768" y="139.78769732548838" font-family="Schibsted Grotesk,sans-serif" font-size="14" font-weight="600" text-anchor="start" fill="var(--accent)">λ = 1</text><text x="410" y="318" font-family="Schibsted Grotesk,sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="var(--muted)">fills</text></svg></div><figcaption><b>Fig. 4 — The impact coefficient, fill by fill.</b> The dashed line is the truth. Computed from <code>fills.csv</code>, every tenth fill.</figcaption></figure></div>
+
+  <div class="lab" id="lab-b3"><div class="notes"><h3><span class="n">B3</span>Shards and Windows</h3><p>A triangle stands for the rows that made it, so to combine two, feed one's rows to the other. Fit each shard or date separately with <code>peach</code>, then merge. The same trick gives a rolling window: keep a triangle per bucket and merge the last few.</p><p class="notice">Four shards of 500, merged, equal the single pass to 9 × 10<sup>−13</sup>. Numerical analysts call this idea tall-skinny QR.</p></div>
+    <div class="cmds"><div class="code"><pre>q)V:.gv.merge/[.gv.fit peach 500 cut U]
+q)max abs raze V-W
+q)K:.gv.fit each 50 cut U          / one triangle per 50 fills
+q).gv.beta .gv.merge/[-5#K]        / the last 250 fills
+-0.4279162 0.4825077 1.096168</pre></div>
+    <div class="code"><pre>/ over a date-partitioned HDB
+day:{t:select from fill where date=x;
+  .gv.fit flip (count[t]#1f;t`spread;t`impact;t`slip)}
+W:.gv.merge/[day each date]</pre></div></div></div>
+
+  <div class="lab" id="lab-b4"><div class="notes"><h3><span class="n">B4</span>The Bad Tick</h3><p>There is another way to roll a window: rotate the new row in and the oldest one out, with a <i>hyperbolic</i> rotation that subtracts where the ordinary one adds. It works until something huge passes through. Multiply one fill's numbers by 10,000, a units error, and let it enter and leave a 250-fill window.</p><p class="warn">The bad tick leaves at fill 650 but its rounding error stays for ever. At 10<sup>8</sup> times, the fit breaks outright nearly 700 fills later. Buckets have no such memory: 2 × 10<sup>−15</sup> in the same test.</p></div>
+    <div class="cmds"><div class="tbl"><table class="num"><thead><tr><th>Bad tick's size</th><th>Error in β, long after it left</th></tr></thead><tbody><tr><td>normal</td><td>3 × 10⁻¹⁴</td></tr><tr><td>10⁴ ×</td><td>5 × 10⁻⁸</td></tr><tr><td>10⁶ ×</td><td>5 × 10⁻⁴</td></tr><tr><td>10⁸ ×</td><td>'downdate, at fill 1,332</td></tr></tbody></table></div>
+    <div class="code"><pre>q)roll:{[Z;T;t] .gv.dn[.gv.upd[1f;T;Z t];Z t-250]}
+q)Z:@[1500#U;400;*;1f,3#1e6]       / the bad tick
+q)T:roll[Z]/[.gv.fit 250#Z;250+til 1250]
+q)max abs .gv.beta[T]-.gv.beta .gv.fit 1250_Z</pre></div></div></div>
+
+  <div class="lab" id="lab-b5"><div class="notes"><h3><span class="n">B5</span>Squaring Loses Digits</h3><p>Three rows, two columns that are equal except in the ninth decimal place. The right answer is β = (1, 1). In XᵀX the difference is squared to 10<sup>−18</sup>, which a float next to 1 cannot hold.</p><p class="notice">XᵀX is exactly (1 1; 1 1), which has no inverse: the information is gone. The rotations never square it, and return 1 and 1.</p></div>
+    <div class="cmds"><div class="code"><pre>q)e:1e-9
+q)L:(1 1 2f;(e;0f;e);(0f;e;e))     / x1 x2 y
+q)X:2#/:L
+q)flip[X] mmu X                    / all ones
+q).gv.beta .gv.fit L               / 1 1</pre></div></div></div>
+
+  <div class="lab" id="lab-c1"><div class="notes"><h3><span class="n">C1</span>Jacobi's Rotation</h3><p>Rotate a symmetric matrix from the left and from the right by the same angle and it stays symmetric, with the same eigenvalues. Choose the angle to kill an off-diagonal pair. Later rotations spoil that zero a little, but the total off the diagonal always shrinks, and what is left on it is the eigenvalues. This is Jacobi of the Jacobian.</p><p class="notice">The size off the diagonal, sweep by sweep: 3.67, 0.129, 0.00104, 7 × 10<sup>−10</sup>, 3 × 10<sup>−16</sup>. Four sweeps is enough here, and <code>.gv.jacobi</code> stops there by itself.</p></div>
+    <div class="cmds"><div class="code"><pre>q)C:(4 2 1 .5;2 3 1 .5;1 1 2 .5;.5 .5 .5 1)
+q)j:.gv.jacobi C
+q)j 0                              / eigenvalues: variance per factor
+6.181585 1.709424 1.320916 0.7880758
+q)first j 1                        / the first principal component
+q)flip[j 1] mmu (j 0)*j 1          / C again</pre></div></div></div>
+
+  <div class="lab" id="lab-c2"><div class="notes"><h3><span class="n">C2</span>The Fills, in Components</h3><p>Standardise the fills' half-spread, impact and slippage, form their 3 × 3 correlation matrix and decompose it. Each eigenvalue is how much of the variance that component explains; they add up to 3.</p><p class="notice">Eigenvalues 1.662, 1.020, 0.318: 55%, 34% and 11%. The first component is impact and slippage together, loading about 0.69 and 0.71 on them. The second is the spread alone (0.97). The two regressors barely overlap, which is why B5's problem doesn't come up here. Signs may flip: an eigenvector is only defined up to sign.</p></div>
+    <div class="cmds"><div class="code"><pre>q)c:1_flip U                       / spread, impact, slip
+q)Z:{(x-avg x)%dev x} each c
+q)Cr:(Z mmu flip Z)%count first Z  / correlation matrix
+q)j:.gv.jacobi Cr
+q)j 0
+1.662143 1.019891 0.3179658
+q)j[0]%sum j 0                     / share of variance
+q)j 1                              / one component per row</pre></div></div></div>
+
+  <div class="lab" id="lab-c3"><div class="notes"><h3><span class="n">C3</span>Twenty Names, Three Factors</h3><p>Simulate 500 days of returns for 20 stocks driven by three hidden factors plus noise, then decompose their covariance. A statistical risk model reads the factor count off the eigenvalues: count the ones before the cliff.</p><p class="notice">In the NumPy draw, the first three eigenvalues are 32.2, 26.5 and 21.7, and the fourth falls to 0.35. Three factors explain 95.1% of the variance. Jacobi converges in eight sweeps and matches LAPACK to 3 × 10<sup>−15</sup>. q's random numbers differ, so expect other values but the same cliff.</p></div>
+    <div class="cmds"><div class="code"><pre>q)nrm:{sqrt[-2*log x?1f]*cos 6.283185307179586*x?1f}
+q)F:500 3#nrm 1500                 / daily factor returns
+q)B:3 20#nrm 60                    / each stock's betas
+q)R:(F mmu B)+0.5*500 20#nrm 10000
+q)X:R-\:avg R
+q)j:.gv.jacobi (flip[X] mmu X)%499
+q)5#j 0                            / three large, then a cliff
+q)(sum 3#j 0)%sum j 0              / ~0.95
+q)j 2                              / sweeps taken</pre></div></div></div>
+</section>
+
+<section class="part" id="mistakes">
+  <h2>Six Ways to Get It Wrong</h2>
+  <div class="mistakes">
+    <div class="mistake"><span class="mn">01</span><div><h4>Amending in two steps</h4><p>Overwrite row i, then use it to compute row j, and j is wrong. Build both from the old rows, then amend once.</p></div></div>
+    <div class="mistake"><span class="mn">02</span><div><h4>Fading by λ, not √λ</h4><p>Multiply W by λ and it forgets twice as fast as you meant.</p></div></div>
+    <div class="mistake"><span class="mn">03</span><div><h4>Integer rows</h4><p>A long zero is not a float zero, and a mixed row is a general list. The entry points cast; your own calls to <code>.gv.rot</code> must too.</p></div></div>
+    <div class="mistake"><span class="mn">04</span><div><h4>A null in the stream</h4><p>One <code>0n</code> spreads through the triangle and never leaves. Filter before <code>.gv.upd</code>, not after.</p></div></div>
+    <div class="mistake"><span class="mn">05</span><div><h4>Keeping Q</h4><p>For a regression Q is never needed, and it is as tall as the data. Carry y as a column instead, or pack the rotations (A3).</p></div></div>
+    <div class="mistake"><span class="mn">06</span><div><h4>Subtracting rows for ever</h4><p>Downdating never forgets its rounding. Use buckets, or rebuild the triangle on a schedule (B4).</p></div></div>
+  </div>
+</section>
+
+<section class="part" id="refs">
+  <h2>References</h2>
+  <div class="refs">
+    <div class="refitem"><span class="rtag">paper</span><div><a href="https://doi.org/10.1137/0106004">Givens, W. (1958). Computation of Plane Unitary Rotations Transforming a General Matrix to Triangular Form.</a> <i>Journal of SIAM</i>, 6(1), 26–50.<p>The source.</p></div></div>
+    <div class="refitem"><span class="rtag">paper</span><div><a href="https://hal.archives-ouvertes.fr/hal-01316095">Householder, A. S. (1958). Unitary Triangularization of a Nonsymmetric Matrix.</a> <i>Journal of the ACM</i>, 5(4).<p>The batch alternative, written in answer to Givens.</p></div></div>
+    <div class="refitem"><span class="rtag">paper</span><div><a href="https://arxiv.org/abs/0806.2159">Demmel, Grigori, Hoemmen and Langou (2008). Communication-Optimal Parallel and Sequential QR and LU Factorizations.</a><p>Merging triangles up a tree: lab B3.</p></div></div>
+    <div class="refitem"><span class="rtag">paper</span><div><a href="https://doi.org/10.1007/bf01462266">Stewart, G. W. (1976). The Economical Storage of Plane Rotations.</a> <i>Numerische Mathematik</i>, 25, 137–138.<p>One number per rotation: lab A3.</p></div></div>
+    <div class="refitem"><span class="rtag">web</span><div><a href="https://mathworld.wolfram.com/GivensRotation.html">Weisstein, E. W. Givens Rotation.</a> <i>MathWorld</i>.<p>The definition that The Soul of It starts from.</p></div></div>
+    <div class="refitem"><span class="rtag">book</span><div>Golub, G. H. and Van Loan, C. F. (2013). <i>Matrix Computations</i>, 4th ed. Johns Hopkins.<p>Givens, hyperbolic and Jacobi rotations, with the error analysis.</p></div></div>
+    <div class="refitem"><span class="rtag">docs</span><div><a href="https://code.kx.com/q/ref/lsq/">KX: lsq</a><p>The built-in used as the answer key in B1.</p></div></div>
+  </div>
+</section>
+
+<footer><span class="ok">givens-rotation</span> — the Givens rotation in q: QR, streaming least squares and Jacobi's eigenvalues. In the same series: <a href="https://rohanshiloh.github.io/autodiff-q/"><i>Automatic Differentiation</i></a>, <a href="https://rohanshiloh.github.io/port-opt-stack/"><i>Weights in Motion</i></a> and <a href="https://rohanshiloh.github.io/exec-tca-stack/"><i>Anatomy of a Fill</i></a>.</footer>
+</div>
+<a class="totop" href="#contents">↑ Contents</a>
+
+<script>
+window.MathJax={loader:{load:['[tex]/html']},tex:{packages:{'[+]':['html']},inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]},options:{skipHtmlTags:['script','style','textarea','pre','code']},svg:{fontCache:'global'}};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js" defer></script>
+<script>
+(function(){
+  var root=document.documentElement, btn=document.getElementById('themebtn'), order=['auto','light','dark'];
+  function get(){try{return localStorage.getItem('gv-theme')||'auto'}catch(e){return 'auto'}}
+  function apply(t){ if(t==='auto'){root.removeAttribute('data-theme')}else{root.setAttribute('data-theme',t)} if(btn)btn.textContent='Theme: '+t; }
+  var cur=get(); if(cur!=='auto')apply(cur);
+  if(btn)btn.addEventListener('click',function(){cur=order[(order.indexOf(cur)+1)%3];apply(cur);try{localStorage.setItem('gv-theme',cur)}catch(e){}});
+  var eb=document.getElementById('expandbtn');
+  if(eb)eb.addEventListener('click',function(){var d=document.querySelectorAll('details.srcfile'),open=eb.textContent.indexOf('Expand')===0;
+    for(var i=0;i<d.length;i++)d[i].open=open; eb.textContent=open?'Collapse all files':'Expand all files';});
+})();
+</script>
+<script>
+/* q syntax highlighting: keywords from the q language files, minus this stack's column names */
+(function(){
+  var KW=new Set("abs acos aj aj0 ajf ajf0 all and any asc asin asof atan attr avg avgs bin by ceiling cols cor cos count cov cross csv cut delete deltas desc dev differ distinct div do dsave each ej ema enlist eval except exec exit exp fby fills first fkeys flip floor from get getenv group gtime hclose hcount hdel hopen hsym iasc idesc if ij ijf in insert inter inv key keys last like lj load log lower lsq ltime ltrim mavg max maxs mcount md5 mdev med meta min mins mmax mmin mmu mod msum neg next not null or over parse peach pj plist prd prds prev prior rand rank ratios raze read0 read1 reciprocal reval reverse rload rotate rsave rtrim save scan scov sdev select set setenv show signum sin sqrt ss ssr sublist sum sums sv svar system tables tan til trim type uj ujf ungroup union update upper upsert value var view views vs wavg where while within wj wj1 wsum ww xasc xbar xcol xcols xdesc xexp xgroup xkey xlog xprev xrank".split(" "));
+  var RE=/("(?:\\.|[^"\\])*")|((?:^|(?<=[ \t]))\/(?![:\\]).*)|(^q\)+)|(`[\w.:\/]*)|((?<![\w`])\.[A-Za-z]\w*(?:\.\w+)*)|((?<![\w.`])-?\d[\w:.]*)|((?<![\w.`])[a-z]\w*)|(^\\\w*)/gm;
+  var CLS=[null,"s","c","p","y","z","d","k","z"];
+  function hl(node){
+    var t=node.nodeValue, out=document.createDocumentFragment(), last=0, m, hit=false; RE.lastIndex=0;
+    while((m=RE.exec(t))){
+      var g=1; while(g<CLS.length && m[g]===undefined) g++;
+      if(g===7 && !KW.has(m[0])) continue;
+      if(m.index>last) out.appendChild(document.createTextNode(t.slice(last,m.index)));
+      var sp=document.createElement("span"); sp.className=CLS[g]; sp.textContent=m[0]; out.appendChild(sp);
+      last=m.index+m[0].length; hit=true;
+      if(m[0].length===0) RE.lastIndex++;
+    }
+    if(!hit) return;
+    if(last<t.length) out.appendChild(document.createTextNode(t.slice(last)));
+    node.parentNode.replaceChild(out,node);
+  }
+  document.querySelectorAll(".code pre").forEach(function(pre){
+    if(pre.dataset.lang) return;   /* C, shell and Python are not q */
+    var first=pre.textContent.replace(/^\s+/,"").split("\n")[0];
+    if(/^(#!|---|mkdir|\$ |exec-tca-stack\/|cd |git |printf )/.test(first)) return;
+    var w=document.createTreeWalker(pre,NodeFilter.SHOW_TEXT,{acceptNode:function(n){return n.parentNode.closest(".c,.s,.k,.y,.z,.d,.p")?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}});
+    var ns=[]; while(w.nextNode()) ns.push(w.currentNode); ns.forEach(hl);
+  });
+})();
+</script>
+<script>
+document.documentElement.lang='en';
+document.querySelectorAll('.code').forEach(function(box){ if(box.closest('.pc')) return;
+  var b=document.createElement('button');b.type='button';b.textContent='Copy';box.appendChild(b);
+  b.addEventListener('click',function(){
+    var pre=box.querySelector('pre'),t=pre.innerText;
+    var done=function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1400)};
+    var sel=function(){var r=document.createRange();r.selectNodeContents(pre);var s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected'};
+    try{navigator.clipboard.writeText(t).then(done,sel)}catch(e){sel()}
+  });
+});
+</script>
+<script>
+/* draw the arrows from each label's dot to its term, once MathJax has typeset */
+function drawEq(){document.querySelectorAll('.eqfig').forEach(function(f,k){
+  var s=f.querySelector('.eqarrows'),R=f.getBoundingClientRect(),o='',id='eqa'+k;
+  s.setAttribute('viewBox','0 0 '+R.width+' '+R.height);
+  f.querySelectorAll('.eql').forEach(function(l){            /* dots above sit right of their term, dots below left */
+    var t=f.querySelector('.'+l.dataset.t),c=l.querySelector('i'); if(!t||!c) return;
+    l.style.left='0px'; var a=c.getBoundingClientRect(),b=t.getBoundingClientRect();
+    l.style.left=(b.left+b.width/2+(l.closest('.top')?36:-36)-(a.left+a.width/2))+'px'; var lb=l.getBoundingClientRect(); if(lb.left<R.left) l.style.left=(parseFloat(l.style.left)+R.left-lb.left)+'px'; if(lb.right>R.right) l.style.left=(parseFloat(l.style.left)-(lb.right-R.right))+'px';});
+  f.querySelectorAll('.eql').forEach(function(l){
+    var t=f.querySelector('.'+l.dataset.t),c=l.querySelector('i'); if(!t||!c) return;
+    var a=c.getBoundingClientRect(),b=t.getBoundingClientRect(),up=!!l.closest('.top');
+    var x1=a.left+a.width/2-R.left,x2=b.left+b.width/2-R.left;
+    var y1=up?a.bottom-R.top:a.top-R.top, y2=up?b.top-R.top-3:b.bottom-R.top+3, m=(y1+y2)/2;
+    o+='<path d="M'+x1+' '+y1+' C'+x1+' '+m+','+x2+' '+m+','+x2+' '+y2+'" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#'+id+')"/>';});
+  s.innerHTML='<defs><marker id="'+id+'" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>'+o;});}
+(function w(){ if(window.MathJax&&MathJax.startup&&MathJax.startup.promise){ MathJax.startup.promise.then(drawEq);
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(function(){setTimeout(drawEq,50)}); } else setTimeout(w,100); })();
+window.addEventListener('resize',drawEq);
+document.querySelectorAll('.eqmath').forEach(function(m){m.addEventListener('scroll',drawEq)});
+</script>
+<script>
+/* Python: the q highlighter above skips data-lang blocks; this colours data-lang="py" with the same classes */
+(function(){
+  var KW=new Set("False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield".split(" "));
+  var BI=new Set("abs all any bool dict enumerate float int len list max min open print range round set sorted str sum tuple zip isinstance getattr".split(" "));
+  var MOD=new Set("np pd kx pm az stats os".split(" "));
+  var RE=/([rbfRBF]{0,2}"""[\s\S]*?"""|[rbfRBF]{0,2}'''[\s\S]*?'''|[rbfRBF]{0,2}"(?:\\.|[^"\\\n])*"|[rbfRBF]{0,2}'(?:\\.|[^'\\\n])*')|(#.*)|((?<![\w.])\d[\d_]*(?:\.\d*)?(?:[eE][-+]?\d+)?)|((?<![\w.])[A-Za-z_]\w*)/g;
+  document.querySelectorAll('.code pre[data-lang="py"]').forEach(function(pre){
+    var t=pre.textContent, out=document.createDocumentFragment(), last=0, m; RE.lastIndex=0;
+    while((m=RE.exec(t))){
+      var cls=null, w=m[0];
+      if(m[1]!==undefined) cls="s"; else if(m[2]!==undefined) cls="c"; else if(m[3]!==undefined) cls="d";
+      else if(KW.has(w)) cls="k"; else if(BI.has(w)) cls="y"; else if(MOD.has(w)) cls="z";
+      if(!cls) continue;
+      if(m.index>last) out.appendChild(document.createTextNode(t.slice(last,m.index)));
+      var sp=document.createElement("span"); sp.className=cls; sp.textContent=w; out.appendChild(sp);
+      last=m.index+w.length;
+    }
+    if(last<t.length) out.appendChild(document.createTextNode(t.slice(last)));
+    pre.textContent=""; pre.appendChild(out);
+  });
+})();
+</script>
+</body></html>
