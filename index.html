@@ -407,7 +407,7 @@ h(".u.sub";`fill;`)
 .gv.beta each .gv.W</pre></div></div>
   </div>
   <h3 id="source">The Source</h3>
-  <div class="srcfiles"><details class="srcfile"><summary><span class="fn">givens.q</span><span class="role">the rotation, QR, streaming fits, Jacobi</span><span class="lc">76 lines</span></summary><div class="body"><div class="code"><pre>/ givens.q — the Givens rotation in q, and what it is good for: QR, streaming least squares, eigenvalues.
+  <div class="srcfiles"><details class="srcfile"><summary><span class="fn">givens.q</span><span class="role">the rotation, QR, streaming fits, Jacobi</span><span class="lc">77 lines</span></summary><div class="body"><div class="code"><pre>/ givens.q — the Givens rotation in q, and what it is good for: QR, streaming least squares, eigenvalues.
 / A matrix is a list of float rows. A rotation replaces two rows with two mixtures of them, so in q
 / it is four vector multiplies and two vector adds, with no loop over columns.
 / Load: q givens.q      Test: q dump.q
@@ -475,7 +475,8 @@ h(".u.sub";`fill;`)
 .gv.sweep:{[P;S] .gv.jstep/[S;P]}                                        / every pair once
 / sweep until the off-diagonal is 1e-14 of the whole, at most 50 times. S is (A;V;sweeps)
 .gv.jacobi:{[A] A:&quot;f&quot;$A; n:count A; P:.gv.pairs[n;n]; tol:1e-14*sqrt sum raze A*A;
-  S:{[tol;S] (50&gt;S 2)&amp;tol&lt;.gv.off S 0}[tol] {[P;S] .gv.sweep[P;2#S],1+S 2}[P]/(A;.gv.eye n;0);
+  c:{[tol;S] (50&gt;S 2)&amp;tol&lt;.gv.off S 0}[tol]; f:{[P;S] .gv.sweep[P;2#S],1+S 2}[P];
+  S:c f/(A;.gv.eye n;0);
   d:(S 0)@&#x27;til n; o:idesc d; (d o;S[1] o;S 2)}                           / (values;vectors;sweeps), largest first
 
 / ======================= the tickerplant =======================
@@ -499,7 +500,7 @@ A:(3 5 4f;4 15 2f;0 12 3f)
 .t.run[&quot;cs: r &gt;= 0 for all signs&quot;;{max {r:.gv.cs[x;y]; abs[((r 0)*x)+((r 1)*y)-5]+abs ((r 0)*y)-(r 1)*x} .&#x27; (3 4f;-3 4f;3 -4f;-3 -4f)};1e-14]
 .t.run[&quot;cs: zeros&quot;;{.t.d[.gv.cs&#x27;[0 0 -2f;0 5 0f];(1 0 0f;0 1 5f;-1 0 2f)]};0f]
 .t.run[&quot;qr: R of the integer matrix&quot;;{.t.d[(.gv.qr A)1;(5 15 4f;0 13 2f;0 0 3f)]};1e-13]
-.t.run[&quot;qr: Q R = A&quot;;{.t.d[mmu . .gv.qr A;A]};1e-13]
+.t.run[&quot;qr: Q R = A&quot;;{.t.d[(r 0) mmu (r:.gv.qr A) 1;A]};1e-13]
 .t.run[&quot;qr: Q&#x27;Q = I&quot;;{q:first .gv.qr A; .t.d[flip[q] mmu q;.gv.eye 3]};1e-13]
 .t.run[&quot;enc, dec: a sine of 1e-9 survives&quot;;{abs 1e-9-last .gv.dec .gv.enc[1f;1e-9]};1e-24]
 .t.run[&quot;enc, dec: a cosine of 1e-9 survives&quot;;{abs 1e-9-first .gv.dec .gv.enc[1e-9;1f]};1e-24]

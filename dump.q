@@ -15,7 +15,7 @@ A:(3 5 4f;4 15 2f;0 12 3f)
 .t.run["cs: r >= 0 for all signs";{max {r:.gv.cs[x;y]; abs[((r 0)*x)+((r 1)*y)-5]+abs ((r 0)*y)-(r 1)*x} .' (3 4f;-3 4f;3 -4f;-3 -4f)};1e-14]
 .t.run["cs: zeros";{.t.d[.gv.cs'[0 0 -2f;0 5 0f];(1 0 0f;0 1 5f;-1 0 2f)]};0f]
 .t.run["qr: R of the integer matrix";{.t.d[(.gv.qr A)1;(5 15 4f;0 13 2f;0 0 3f)]};1e-13]
-.t.run["qr: Q R = A";{.t.d[mmu . .gv.qr A;A]};1e-13]
+.t.run["qr: Q R = A";{.t.d[(r 0) mmu (r:.gv.qr A) 1;A]};1e-13]
 .t.run["qr: Q'Q = I";{q:first .gv.qr A; .t.d[flip[q] mmu q;.gv.eye 3]};1e-13]
 .t.run["enc, dec: a sine of 1e-9 survives";{abs 1e-9-last .gv.dec .gv.enc[1f;1e-9]};1e-24]
 .t.run["enc, dec: a cosine of 1e-9 survives";{abs 1e-9-first .gv.dec .gv.enc[1e-9;1f]};1e-24]

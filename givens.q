@@ -66,7 +66,8 @@
 .gv.sweep:{[P;S] .gv.jstep/[S;P]}                                        / every pair once
 / sweep until the off-diagonal is 1e-14 of the whole, at most 50 times. S is (A;V;sweeps)
 .gv.jacobi:{[A] A:"f"$A; n:count A; P:.gv.pairs[n;n]; tol:1e-14*sqrt sum raze A*A;
-  S:{[tol;S] (50>S 2)&tol<.gv.off S 0}[tol] {[P;S] .gv.sweep[P;2#S],1+S 2}[P]/(A;.gv.eye n;0);
+  c:{[tol;S] (50>S 2)&tol<.gv.off S 0}[tol]; f:{[P;S] .gv.sweep[P;2#S],1+S 2}[P];
+  S:c f/(A;.gv.eye n;0);
   d:(S 0)@'til n; o:idesc d; (d o;S[1] o;S 2)}                           / (values;vectors;sweeps), largest first
 
 / ======================= the tickerplant =======================
