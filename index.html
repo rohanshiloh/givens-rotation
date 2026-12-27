@@ -663,7 +663,7 @@ q).gv.beta W
 q)first lsq[enlist last each U;flip 3#/:U]
 q).gv.rss W</pre></div></div></div>
 
-  <div class="lab" id="lab-b2"><div class="notes"><h3><span class="n">B2</span>Learning to Forget</h3><p>The data hides a change. For the first 1,000 fills the impact coefficient is 0.6; after that it is 1.0. With λ = 1 the fit averages the two regimes. With λ = 0.99 it remembers roughly the last 1/(1 − λ) = 100 fills.</p><p class="notice">100 fills after the change, λ = 1 reads 0.66 and λ = 0.99 reads 0.86. By the end they read 0.84 and 1.12: the faster fit is noisier, too.</p></div>
+  <div class="lab" id="lab-b2"><div class="notes"><h3><span class="n">B2</span>Learning to Forget</h3><p>The data hides a change. For the first 1,000 fills the impact coefficient is 0.6; after that it is 1.0. With λ = 1 the fit averages the two regimes. With λ = 0.99 it remembers roughly the last 1/(1 − λ) = 100 fills. One λ fades every coefficient at the same rate. A Kalman filter sets a drift for each, and reports how sure it is: <a href="https://rohanshiloh.github.io/kalman-q/#lab-b1">lab B1</a> of <i>The Square-Root Kalman Filter</i>.</p><p class="notice">100 fills after the change, λ = 1 reads 0.66 and λ = 0.99 reads 0.86. By the end they read 0.84 and 1.12: the faster fit is noisier, too.</p></div>
     <div class="cmds"><div class="code"><pre>q)b:{[lam] .gv.upd[lam]\[.gv.zero 4;U]}   / Scan keeps every triangle
 q)(.gv.beta b[1f] 1099) 2          / 0.6619660
 q)(.gv.beta b[.99] 1099) 2         / 0.8643320</pre></div></div>
